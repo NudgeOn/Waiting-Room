@@ -4,11 +4,13 @@ import {api,USER_PATTERN} from './api.js';
 import {Field,Submit} from './forms.jsx';
 import {downloadSetupReport,importSetupInput} from './setup.js';
 import './setup.css';
+import {clearFragmentSecret,readFragmentSecret} from './install-secrets.js';
 
 const steps=['설치 확인','설정','환경 보정','검토 · 적용','관리자'];
 export default function SetupWizard({busy,perform,accept}){
-  const [step,setStep]=useState(0),[token,setToken]=useState(''),[inspection,setInspection]=useState(null),[input,setInput]=useState(null),[calibration,setCalibration]=useState(null),[review,setReview]=useState(null),[report,setReport]=useState(null),[approved,setApproved]=useState(false);
+  const [step,setStep]=useState(0),[token,setToken]=useState(()=>readFragmentSecret('installToken')),[inspection,setInspection]=useState(null),[input,setInput]=useState(null),[calibration,setCalibration]=useState(null),[review,setReview]=useState(null),[report,setReport]=useState(null),[approved,setApproved]=useState(false);
   const title=useRef(null);
+  useEffect(clearFragmentSecret,[]);
   useEffect(()=>{title.current?.focus();},[step]);
   const request=(path,body={})=>api('/setup/'+path,{body,installToken:token});
   function edit(update){setInput(value=>({...value,...update}));setReview(null);setApproved(false);}
@@ -20,7 +22,7 @@ export default function SetupWizard({busy,perform,accept}){
   return <div className="setup-wizard">
     <p className="setup-eyebrow">처음 한 번, 운영 준비</p><h2 ref={title} tabIndex={-1}>설치 위자드</h2>
     <ol className="setup-steps" aria-label="설치 단계">{steps.map((name,i)=><li key={name} aria-current={step===i?'step':undefined}><span>{i<step?'✓':i+1}</span>{name}</li>)}</ol>
-    {step===0?<><h3>이 설치를 확인하세요</h3><p>터미널의 <code>wrctl setup</code>에 표시된 설치 토큰을 입력하세요. 이미 적용했다면 저장된 결과에서 이어집니다.</p><form onSubmit={inspect}><fieldset disabled={busy}><Field label="설치 토큰" name="installToken" type="password" autoComplete="off" minLength={43} maxLength={43} value={token} onChange={e=>setToken(e.target.value)}/><Submit busy={busy}>설치 확인</Submit></fieldset></form></>:null}
+    {step===0?<><h3>이 설치를 확인하세요</h3><p>터미널의 <code>wrctl setup</code>에 표시된 설치 토큰을 입력하세요. 로컬 설치 화면에서 이동했다면 자동 입력됩니다. 이미 적용했다면 저장된 결과에서 이어집니다.</p><form onSubmit={inspect}><fieldset disabled={busy}><Field label="설치 토큰" name="installToken" type="password" autoComplete="off" minLength={43} maxLength={43} value={token} onChange={e=>setToken(e.target.value)}/><Submit busy={busy}>설치 확인</Submit></fieldset></form></>:null}
     {step===1?<><h3>설치 설정을 준비하세요</h3><p>Standard 10K · 로컬 Docker · 단일 리전. 입력한 유량은 새 Room의 시작값으로 저장합니다.</p>
       <label className="setup-import">저장한 계획 JSON 불러오기<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)perform(async()=>{const imported=await importSetupInput(file);if(inspection.input.totp.mode==='forced_on'&&imported.totp.mode!=='forced_on')throw Error('이 설치는 TOTP 필수 정책을 유지해야 합니다.');edit(imported);});}}/></label>
       <form onSubmit={e=>{e.preventDefault();setStep(2);}}><fieldset disabled={busy}>
@@ -28,7 +30,7 @@ export default function SetupWizard({busy,perform,accept}){
         {numeric('expectedPeakVisitors','예상 최대 방문자 수',1,10000)}
         <div className="setup-fields">{numeric('maxActiveAdmissionLeases','동시에 유지할 입장권 수',1,10000,true)}{numeric('admissionsPerMinute','1분당 입장 허용 인원',1,6000,true)}</div>
         {numeric('admissionTtlSeconds','입장권 유효 시간 (초)',60,3600,true)}
-        <label className="check"><input type="checkbox" checked={input.totp.enabled} disabled={input.totp.mode==='forced_on'} onChange={e=>edit({totp:{...input.totp,enabled:e.target.checked}})}/>관리자 TOTP 인증 사용</label>
+        <h3>관리자 OTP (선택)</h3><p>OTP를 사용하면 계정을 만든 뒤 인증 앱을 등록합니다. 사용하지 않으면 비밀번호로 로그인합니다.</p><label className="check"><input type="checkbox" checked={input.totp.enabled} disabled={input.totp.mode==='forced_on'} onChange={e=>edit({totp:{...input.totp,enabled:e.target.checked}})}/>관리자 TOTP 인증 사용</label>
         <label className="check"><input type="checkbox" checked={input.totp.mode==='forced_on'} disabled={inspection.input.totp.mode==='forced_on'} onChange={e=>edit({totp:{mode:e.target.checked?'forced_on':'configurable',enabled:e.target.checked||input.totp.enabled}})}/>TOTP를 필수로 고정</label>
         <p className="hint">TOTP를 필수로 고정하면 운영 중 끌 수 없습니다. 유량은 원본 서버의 처리 성능을 확인한 후 Room별로 조정하세요.</p><Submit busy={busy}>환경 확인으로</Submit>
       </fieldset></form></>:null}
@@ -45,7 +47,7 @@ export default function SetupWizard({busy,perform,accept}){
       <div className="setup-actions"><button className="secondary" disabled={busy} onClick={()=>{setStep(1);setReview(null);setApproved(false);}}>설정 수정</button><button className="primary" disabled={busy||!approved} onClick={apply}>{busy?'설정 저장 중…':'설정 적용'}</button></div>
     </>:null}
     {step===4&&report?<><div className="setup-result" role="status"><strong>설정 적용 완료</strong><p>리전 {report.plan.input.regionId} · 설정 버전 {report.configRevision}. 재시작 후에도 유지됩니다.</p></div><button className="text-button" onClick={()=>downloadSetupReport(report)}>설치 결과 JSON 다운로드</button><h3>첫 관리자 만들기</h3><p>TOTP {report.plan.input.totp.enabled?'ON · 다음 단계에서 인증 앱을 등록합니다.':'OFF'} · 15자 이상 비밀번호를 사용하세요.</p>
-      <form onSubmit={e=>{e.preventDefault();const form=e.currentTarget,values=new FormData(form);perform(async()=>{const out=await api('/bootstrap',{body:{username:values.get('username'),password:values.get('password')},installToken:token});form.reset();setToken('');accept(out,values.get('username'));});}}><fieldset disabled={busy}><Field label="사용자 이름" name="username" placeholder="예: admin" autoComplete="username" pattern={USER_PATTERN} maxLength={128}/><Field label="비밀번호" name="password" type="password" placeholder="15자 이상 입력하세요" autoComplete="new-password" minLength={15} maxLength={1024}/><Submit busy={busy}>관리자 만들기</Submit></fieldset></form>
+      <form onSubmit={e=>{e.preventDefault();const form=e.currentTarget,values=new FormData(form);perform(async()=>{if(values.get('password')!==values.get('passwordConfirm'))throw Error('관리자 비밀번호가 일치하지 않습니다.');const out=await api('/bootstrap',{body:{username:values.get('username'),password:values.get('password')},installToken:token});form.reset();setToken('');accept(out,values.get('username'));});}}><fieldset disabled={busy}><Field label="사용자 이름" name="username" placeholder="예: admin" autoComplete="username" pattern={USER_PATTERN} maxLength={128}/><Field label="비밀번호" name="password" type="password" placeholder="15자 이상 입력하세요" autoComplete="new-password" minLength={15} maxLength={1024}/><Field label="비밀번호 확인" name="passwordConfirm" type="password" autoComplete="new-password" minLength={15} maxLength={1024}/><Submit busy={busy}>관리자 만들기</Submit></fieldset></form>
     </>:null}
     {step>0?<button className="text-button" disabled={busy} onClick={()=>{setToken('');setReview(null);setCalibration(null);setApproved(false);setStep(0);}}>설치 토큰 다시 입력</button>:null}
   </div>;

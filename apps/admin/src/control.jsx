@@ -6,7 +6,10 @@ import RuntimeDashboard from './runtime.jsx';
 import Security from './security.jsx';
 import {auditDisplay} from './audit.js';
 import {navigate} from './routes.js';
-import RoomWizard from './room-wizard.jsx';
+import RoomWizard,{WaitingPreview} from './room-wizard.jsx';
+import {roomWizardValues} from './room-wizard.js';
+import TemplatePicker from './waiting-templates.jsx';
+import {waitingTemplate} from './waiting-templates.js';
 import ThemeLogo from './theme-logo.jsx';
 import OperatorGuide from './operator-guide.jsx';
 
@@ -14,6 +17,7 @@ function Input({label,name,value,...props}){return <label className="control-fie
 function Editor({room,existing,busy,onSave,canWrite,profile}){
   const [logo,setLogo]=useState(room.theme.logoImage||''),[logoLoading,setLogoLoading]=useState(false);
   busy=busy||logoLoading;
+  const [templateId,setTemplateId]=useState(room.theme.templateId),[color,setColor]=useState(room.theme.primaryColor),[locale,setLocale]=useState(room.theme.locale),[estimate,setEstimate]=useState(room.theme.showEstimatedWait);
   const [title,setTitle]=useState(room.theme.title),[message,setMessage]=useState(room.theme.message);
   const [step,setStep]=useState(0),[review,setReview]=useState(null);const form=useRef(null),stepHeading=useRef(null);
   const wizard=!existing,steps=['연결','경로','유량','대기 화면','검토'];
@@ -37,15 +41,14 @@ function Editor({room,existing,busy,onSave,canWrite,profile}){
       <Input label="1분당 입장 허용 인원" name="rate" type="number" value={room.limits.admissionsPerMinute} min={1} max={profile==='high-scale-100k'?60000:6000}/>
       <Input label="입장권 유효 시간 (초)" name="ttl" type="number" value={room.limits.admissionTtlSeconds} min={60} max={3600}/>
     </div><p className="control-help">먼저 온 순서대로 입장합니다. 입장권은 창을 닫아도 유효시간이 끝날 때까지 유지됩니다.</p></fieldset>
-    <fieldset data-step="3" hidden={wizard&&step!==3} disabled={busy}><legend>4. 대기 화면</legend><div className="control-grid">
-      <label className="control-field"><span>대기 화면 디자인</span><select defaultValue="calm"><option value="calm">Calm · 기본 제공</option></select></label>
-      <label className="control-field"><span>언어</span><select name="locale" defaultValue={room.theme.locale}><option value="ko">한국어</option><option value="en">English</option></select></label>
-      <Input label="기본 색상 (HEX)" name="color" value={room.theme.primaryColor} pattern="#[a-fA-F0-9]{6}"/>
+    <fieldset data-step="3" hidden={wizard&&step!==3} disabled={busy}><legend>4. 대기 화면</legend><TemplatePicker value={templateId} onChange={setTemplateId} disabled={busy}/><div className="control-grid">
+      <label className="control-field"><span>언어</span><select name="locale" defaultValue={room.theme.locale} onChange={e=>setLocale(e.target.value)}><option value="ko">한국어</option><option value="en">English</option></select></label>
+      <Input label="기본 색상 (HEX)" name="color" value={room.theme.primaryColor} onChange={e=>setColor(e.target.value)} pattern="#[a-fA-F0-9]{6}"/>
       <Input label="안내 제목" name="title" value={room.theme.title} maxLength={120} onChange={e=>setTitle(e.target.value)}/>
       <label className="control-field"><span>안내 문구</span><textarea name="message" defaultValue={room.theme.message} maxLength={1000} onChange={e=>setMessage(e.target.value)} rows={3}/></label>
-    </div><input type="hidden" name="estimate-present" value="1"/><label className="control-toggle"><input type="checkbox" name="showEstimate" defaultChecked={room.theme.showEstimatedWait}/><span>예상 대기시간 표시</span></label><ThemeLogo value={logo} onChange={setLogo} onLoadingChange={setLogoLoading} disabled={busy}/><input type="hidden" name="logoImage" value={logo}/><aside className="control-preview" aria-label="대기 문구 미리보기"><small>CALM · 문구 미리보기</small><h4>{title}</h4><p>{message}</p><small>서비스에 적용한 뒤 실제 방문자 화면을 확인하세요.</small></aside></fieldset>
+    </div><input type="hidden" name="estimate-present" value="1"/><label className="control-toggle"><input type="checkbox" name="showEstimate" defaultChecked={room.theme.showEstimatedWait} onChange={e=>setEstimate(e.target.checked)}/><span>예상 대기시간 표시</span></label><ThemeLogo value={logo} onChange={setLogo} onLoadingChange={setLogoLoading} disabled={busy}/><input type="hidden" name="logoImage" value={logo}/><WaitingPreview step={3} values={{...roomWizardValues(room),templateId,title,message,color,locale,showEstimate:estimate,logoImage:logo}}/></fieldset>
     <section hidden={wizard&&step!==4}>
-    {wizard&&review?<><h4>저장 전 검토</h4><dl><dt>Room</dt><dd>{review.name} · {review.id}</dd><dt>연결</dt><dd>{review.hostname} → {review.origin}</dd><dt>보호 / 제외</dt><dd>{review.protectPrefixes.join(', ')} / {review.excludePrefixes.join(', ')||'없음'}</dd><dt>유량</dt><dd>FIFO · {review.limits.admissionsPerMinute}/분 · 입장권 최대 {review.limits.maxActiveAdmissionLeases}</dd><dt>대기 화면</dt><dd>Calm · {review.theme.locale} · {review.theme.title}</dd></dl></>:null}
+    {wizard&&review?<><h4>저장 전 검토</h4><dl><dt>Room</dt><dd>{review.name} · {review.id}</dd><dt>연결</dt><dd>{review.hostname} → {review.origin}</dd><dt>보호 / 제외</dt><dd>{review.protectPrefixes.join(', ')} / {review.excludePrefixes.join(', ')||'없음'}</dd><dt>유량</dt><dd>FIFO · {review.limits.admissionsPerMinute}/분 · 입장권 최대 {review.limits.maxActiveAdmissionLeases}</dd><dt>대기 화면</dt><dd>{waitingTemplate(review.theme.templateId).name} · {review.theme.locale} · {review.theme.title}</dd></dl></>:null}
     <p className="control-warning">여기서는 설정만 저장합니다. 실제 운영에 반영하려면 저장 후 ‘서비스에 적용’을 진행하세요. 간단한 동작 확인은 테스트 메뉴에서 할 수 있습니다.</p>
     <input type="hidden" name="active-present" value="1"/><label className="control-toggle"><input type="checkbox" name="active" defaultChecked={room.active} disabled={busy}/><span>설정 적용 후 대기열 보호 사용 (처음에는 입장 일시정지)</span></label>
     <button className="primary" disabled={busy}>{busy?'저장 중…':'설정 저장'}</button>

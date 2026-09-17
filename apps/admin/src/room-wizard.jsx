@@ -3,6 +3,8 @@ import React,{useEffect,useRef,useState} from 'react';
 import {changeRoomConnection,ROOM_STEPS,prefixLines,previewRoomRoute,roomFromWizard,roomProfileBounds,roomWizardValues,validateRoomWizard} from './room-wizard.js';
 import './room-wizard.css';
 import ThemeLogo from './theme-logo.jsx';
+import TemplatePicker from './waiting-templates.jsx';
+import {waitingTemplate} from './waiting-templates.js';
 import {logoPreviewURL} from './theme-logo.js';
 
 const number=value=>Number(value).toLocaleString('ko-KR');
@@ -13,20 +15,20 @@ function Field({name,label,hint,error,children,...props}){
   return <div className="rw-field"><label htmlFor={id}>{label}</label>{children?React.cloneElement(children,{id,name,'aria-describedby':description,'aria-invalid':Boolean(error)}):<input id={id} name={name} aria-describedby={description} aria-invalid={Boolean(error)} {...props}/>}{hint?<p className="rw-hint" id={`${id}-hint`}>{hint}</p>:null}{error?<p className="rw-field-error" id={`${id}-error`}>{error}</p>:null}</div>;
 }
 
-function WaitingPreview({values,step}){
+export function WaitingPreview({values,step}){
   const en=values.locale==='en',color=/^#[a-fA-F0-9]{6}$/.test(values.color)?values.color:'#105641';
   return <aside className="rw-preview-column" aria-label="대기 화면 미리보기">
-    <div className="rw-preview-label"><strong>방문자 화면 미리보기</strong><span>CALM · {en?'EN':'KR'}</span></div>
+    <div className="rw-preview-label"><strong>방문자 화면 미리보기</strong><span>{waitingTemplate(values.templateId).name.toUpperCase()} · {en?'EN':'KR'}</span></div>
     <div className="rw-browser"><div className="rw-browser-bar"><span className="rw-browser-dots" aria-hidden="true">● ● ●</span><span>{values.hostname||'방문자 접속 주소'}</span><span className="rw-preview-tag">예시</span></div>
-      <div className="rw-waiting" lang={en?'en':'ko'} style={{'--room-accent':color}}>
+      <div className="rw-waiting" data-template={values.templateId} lang={en?'en':'ko'} style={{'--room-accent':color}}>
         <div className="rw-waiting-brand"><strong>Waiting Room</strong><span>{en?'English':'한국어'}</span></div>
         <div className="rw-waiting-intro">{logoPreviewURL(values.logoImage)?<img className="theme-logo-preview" src={logoPreviewURL(values.logoImage)} alt="" width="128" height="64"/>:null}<span className="rw-waiting-mark" aria-hidden="true"><i/><i/><i/></span><h4>{values.title||(en?'Please wait a moment':'잠시만 기다려 주세요')}</h4><p>{values.message}</p></div>
-        <div className="rw-waiting-status"><div><strong>{en?'Admission status':'입장 상태'}</strong><span><i aria-hidden="true"/>{en?'Waiting':'대기 중'}</span></div><p>{en?'Your place in line is kept when you refresh.':'새로고침해도 순서는 유지돼요.'}</p><div className="rw-preview-position"><span>{en?'Your approximate position':'내 대기 순번'}</span><strong>{en?'About #24':'약 24번째'}</strong></div>{values.showEstimate?<p>{en?'Estimated wait: about 2–4 min':'예상 대기시간: 약 2~4분'}</p>:null}</div>
+        <div className="rw-waiting-status"><div><strong>{en?'Admission status':'입장 상태'}</strong><span><i aria-hidden="true"/>{en?'Waiting':'대기 중'}</span></div><p>{en?'Your place in line is kept when you refresh.':'새로고침해도 순서는 유지돼요.'}</p><div className="rw-preview-position"><span>{en?'Your approximate position':'내 대기 순번'}</span><strong>{values.templateId==='ticket'?<><span className="rw-sr-only">{en?'About #':'약 '}</span><span className="rw-position-number">124</span><span className="rw-sr-only">{en?'':'번째'}</span></>:en?'About #124':'약 124번째'}</strong></div>{values.showEstimate?<p>{en?'Estimated wait: about 2–4 min':'예상 대기시간: 약 2~4분'}</p>:null}</div>
         <p className="rw-waiting-powered">Powered by Waiting Room</p>
       </div>
     </div>
     <p className="rw-preview-note">입력한 문구·색상·언어를 보여 주는 예시입니다. 실제 접속이나 대기열 상태를 조회하지 않습니다.</p>
-    {step!==3?<div className="rw-overview"><strong>이번 대기열의 설정</strong><dl><dt>보호 경로</dt><dd>{prefixLines(values.protect).join(', ')||'미입력'}</dd><dt>분당 신규 입장</dt><dd>{/^\d+$/.test(values.rate)?`${number(values.rate)}명`:'미입력'}</dd><dt>최대 활성 입장권</dt><dd>{/^\d+$/.test(values.leases)?`${number(values.leases)}개`:'미입력'}</dd></dl></div>:<div className="rw-overview"><strong>Calm · 기본 제공 템플릿</strong><p>간결한 상태 안내와 자동 순서 확인을 제공해요. 직접 입력한 안내 문구는 언어를 바꿔도 자동 번역되지 않습니다.</p></div>}
+    {step!==3?<div className="rw-overview"><strong>이번 대기열의 설정</strong><dl><dt>보호 경로</dt><dd>{prefixLines(values.protect).join(', ')||'미입력'}</dd><dt>분당 신규 입장</dt><dd>{/^\d+$/.test(values.rate)?`${number(values.rate)}명`:'미입력'}</dd><dt>최대 활성 입장권</dt><dd>{/^\d+$/.test(values.leases)?`${number(values.leases)}개`:'미입력'}</dd></dl></div>:<div className="rw-overview"><strong>{waitingTemplate(values.templateId).name} · {waitingTemplate(values.templateId).label}</strong><p>간결한 상태 안내와 자동 순서 확인을 제공해요. 직접 입력한 안내 문구는 언어를 바꿔도 자동 번역되지 않습니다.</p></div>}
   </aside>;
 }
 
@@ -42,7 +44,7 @@ export default function RoomWizard({room,rooms,profile,busy,onSave,onCancel,onRe
   function change(name,value){setValues(previous=>changeRoomConnection(previous,name,value));}
   function input(name){return {value:values[name],onChange:event=>change(name,event.target.value),onBlur:()=>setTouched(previous=>({...previous,[name]:true})),error:touched[name]?errors[name]:null};}
   function jump(index){setAttempted(false);setStep(index);}
-  function focusError(name,index){setStep(index);requestAnimationFrame(()=>form.current?.elements.namedItem(name)?.focus());}
+  function focusError(name,index){setStep(index);requestAnimationFrame(()=>form.current?.elements.namedItem(name)?.focus?.());}
   function advance(){
     setTouched(previous=>({...previous,...Object.fromEntries(current.fields.map(name=>[name,true]))}));
     const invalid=current.fields.find(name=>errors[name]);
@@ -90,7 +92,8 @@ export default function RoomWizard({room,rooms,profile,busy,onSave,onCancel,onRe
         </>:null}
         {step===3?<>
           <label className="rw-estimate-option"><input type="checkbox" checked={values.showEstimate} onChange={event=>change('showEstimate',event.target.checked)}/> 예상 대기시간 표시</label><p className="rw-hint">순번은 항상 표시합니다. 예상시간은 최근 입장 속도를 바탕으로 범위로 안내합니다.</p>
-          <div className="rw-template"><span className="rw-template-art" aria-hidden="true"><i/><i/><i/></span><div><strong>Calm</strong><p>차분한 기본 대기 화면 · 기본 제공</p></div><span className="rw-selected-label">선택됨</span></div>
+          <TemplatePicker value={values.templateId} onChange={value=>change('templateId',value)} disabled={busy}/>
+          {errors.templateId?<p className="rw-field-error" role="alert">{errors.templateId}</p>:null}
           <div className="rw-two-columns"><Field name="locale" label="언어" hint="상태 안내에 사용할 언어입니다." error={touched.locale?errors.locale:null}><select value={values.locale} onChange={event=>changeLocale(event.target.value)}><option value="ko">한국어</option><option value="en">English</option></select></Field><Field name="color" label="기본 색상 (HEX)" hint="상태 표시와 포인트 색상입니다." maxLength={7} spellCheck={false} {...input('color')}/></div>
           <ThemeLogo value={values.logoImage} onChange={value=>change('logoImage',value)} onLoadingChange={setLogoLoading} disabled={busy}/>
           <div className="rw-swatches" role="group" aria-label="기본 색상 선택">{[['#105641','포레스트'],['#2357A5','블루'],['#6A458B','퍼플'],['#9A501E','앰버']].map(([color,label])=><button key={color} type="button" style={{'--swatch':color}} aria-label={`${label} ${color}`} aria-pressed={values.color.toLowerCase()===color.toLowerCase()} onClick={()=>change('color',color)}><span aria-hidden="true"/></button>)}</div>
@@ -103,7 +106,7 @@ export default function RoomWizard({room,rooms,profile,busy,onSave,onCancel,onRe
             <ReviewSection index={0} title="연결" onEdit={jump}><dl><dt>대기열</dt><dd>{values.name} <small>{values.id}</small></dd><dt>Waiting Room 주소</dt><dd>https://{values.hostname}{prefixLines(values.protect)[0]||'/'}</dd><dt>원본</dt><dd>{values.origin}</dd><dt>상태 확인</dt><dd>{values.healthURL}</dd></dl></ReviewSection>
             <ReviewSection index={1} title="경로" onEdit={jump}><dl><dt>보호</dt><dd>{prefixLines(values.protect).join(', ')}</dd><dt>제외</dt><dd>{prefixLines(values.exclude).join(', ')||'없음'}</dd></dl></ReviewSection>
             <ReviewSection index={2} title="유량" onEdit={jump}><dl><dt>입장 순서</dt><dd>먼저 온 순서</dd><dt>활성 입장권</dt><dd>최대 {number(values.leases)}개</dd><dt>신규 입장</dt><dd>{number(values.rate)}명 / 분</dd><dt>유효 시간</dt><dd>{number(values.ttl)}초</dd></dl></ReviewSection>
-            <ReviewSection index={3} title="대기 화면" onEdit={jump}><dl><dt>템플릿 / 언어</dt><dd>Calm · {values.locale==='ko'?'한국어':'English'}</dd><dt>로고</dt><dd>{values.logoImage?'선택한 이미지 · 저장 시 PNG 변환':'없음'}</dd><dt>색상</dt><dd><i className="rw-review-color" style={{background:values.color}}/>{values.color}</dd><dt>제목</dt><dd>{values.title}</dd><dt>문구</dt><dd>{values.message||'없음'}</dd></dl></ReviewSection>
+            <ReviewSection index={3} title="대기 화면" onEdit={jump}><dl><dt>템플릿 / 언어</dt><dd>{waitingTemplate(values.templateId).name} · {values.locale==='ko'?'한국어':'English'}</dd><dt>로고</dt><dd>{values.logoImage?'선택한 이미지 · 저장 시 PNG 변환':'없음'}</dd><dt>색상</dt><dd><i className="rw-review-color" style={{background:values.color}}/>{values.color}</dd><dt>제목</dt><dd>{values.title}</dd><dt>문구</dt><dd>{values.message||'없음'}</dd></dl></ReviewSection>
           </div>
           <div className="rw-after-save"><strong>저장 후 남은 단계</strong><ol><li><span>1</span>서비스 연결과 대기할 경로 확인</li><li><span>2</span>설정을 서비스에 적용</li><li><span>3</span>입장 화면 확인 후 ‘입장 시작’</li></ol><p>이 화면에서는 설정만 저장합니다. 저장 후 ‘서비스에 적용’을 진행해 주세요. 간단한 동작 확인은 테스트 메뉴에서 할 수 있습니다.</p></div>
           <label className="rw-activation"><input type="checkbox" name="active" checked={values.active} onChange={event=>{change('active',event.target.checked);setTouched(previous=>({...previous,active:true}));}} aria-describedby="room-active-hint" aria-invalid={Boolean(errors.active)}/><span><strong>설정 적용 후 대기열 보호 사용</strong><small id="room-active-hint">체크하면 서비스에 적용할 때 대기열 보호를 사용합니다. 처음에는 입장을 잠시 멈춘 상태이며, 운영 화면에서 ‘입장 시작’을 누르면 됩니다.</small></span></label>

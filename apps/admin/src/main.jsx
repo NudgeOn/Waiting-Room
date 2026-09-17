@@ -45,7 +45,9 @@ function App(){
   </section></main><footer><span>NudgeOn Waiting Room</span><span>로그인 정보는 이 서버에서만 처리됩니다.</span></footer></div>;
 }
 const root=createRoot(document.getElementById('root'));
-if(location.pathname==='/install-preview'){
+if(location.pathname==='/install'){
+  root.render(<Suspense fallback={<p role="status">설치 화면 로딩 중…</p>}>{React.createElement(lazy(()=>import('./install.jsx')))}</Suspense>);
+}else if(location.pathname==='/install-preview'){
   root.render(<p role="status">설치 계획 미리보기 로딩 중…</p>);
   import('./preview.jsx').then(({default:Preview})=>root.render(<Preview/>)).catch(()=>root.render(<p role="alert">화면을 불러오지 못했습니다. 새로고침하세요.</p>));
 }else{root.render(<App/>);}

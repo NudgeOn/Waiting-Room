@@ -18,7 +18,7 @@ type TemplateInfo struct {
 	Name string `json:"name"`
 }
 
-var registry = []TemplateInfo{{ID: "calm", Name: "Calm"}}
+var registry = []TemplateInfo{{ID: "calm", Name: "Calm"}, {ID: "ticket", Name: "Ticket"}, {ID: "card", Name: "Card"}}
 
 // AvailableTemplates returns an independent copy for CLI and future Backoffice consumers.
 func AvailableTemplates() []TemplateInfo { return append([]TemplateInfo(nil), registry...) }

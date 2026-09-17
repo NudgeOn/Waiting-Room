@@ -6,7 +6,8 @@
   <meta name="color-scheme" content="light">
   <title>Waiting Room</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/_wr/assets/{{.TemplateID}}.css">
+  <link rel="stylesheet" href="/_wr/assets/calm.css">
+  {{if ne .TemplateID "calm"}}<link rel="stylesheet" href="/_wr/assets/{{.TemplateID}}.css">{{end}}
   {{if .ThemeURL}}<link rel="stylesheet" href="{{.ThemeURL}}">{{end}}
   <script src="/_wr/assets/join.js" defer></script>
   <script src="/_wr/assets/waiting.js" defer></script>

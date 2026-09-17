@@ -112,7 +112,7 @@ test('runtime publication and authenticated enrollment paths have explicit respo
 test('theme contract supports the built-in template and rejects remote/unknown IDs',()=>{
   const theme={title:'Waiting Room',message:'Please wait',primaryColor:'#12745b',locale:'ko',showEstimatedWait:true};
   assert.ok(validateSchema(adminAPI,'Theme',theme));
-  assert.ok(validateSchema(adminAPI,'Theme',{...theme,templateId:'calm'}));
+  for(const templateId of ['calm','ticket','card'])assert.ok(validateSchema(adminAPI,'Theme',{...theme,templateId}));
   for(const templateId of ['../calm','remote','https://evil.test/theme'])
     assert.equal(validateSchema(adminAPI,'Theme',{...theme,templateId}),false);
 });

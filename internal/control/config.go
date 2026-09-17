@@ -175,7 +175,7 @@ func (r Room) Validate(profile string) error {
 		return ErrInvalid
 	}
 	t := r.Theme
-	if t.TemplateID != "calm" || !plain(t.Title, 120, false) || !plain(t.Message, 1000, true) || !colorPattern.MatchString(t.PrimaryColor) || (t.Locale != "ko" && t.Locale != "en") {
+	if (t.TemplateID != "calm" && t.TemplateID != "ticket" && t.TemplateID != "card") || !plain(t.Title, 120, false) || !plain(t.Message, 1000, true) || !colorPattern.MatchString(t.PrimaryColor) || (t.Locale != "ko" && t.Locale != "en") {
 		return ErrInvalid
 	}
 	if _, err := LogoBytes(t.LogoImage); err != nil {

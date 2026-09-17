@@ -99,3 +99,24 @@ func FuzzConfigDecode(f *testing.F) {
 		}
 	})
 }
+
+func TestBuiltInWaitingThemesRoundTrip(t *testing.T) {
+	for _, id := range []string{"calm", "ticket", "card"} {
+		c := fixture()
+		c.Rooms[0].Theme.TemplateID = id
+		if err := c.Validate(); err != nil {
+			t.Fatal(id, err)
+		}
+		raw, err := json.Marshal(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var saved Config
+		if err = json.Unmarshal(raw, &saved); err != nil {
+			t.Fatal(err)
+		}
+		if saved.Rooms[0].Theme.TemplateID != id || saved.Validate() != nil {
+			t.Fatal("template not preserved", id)
+		}
+	}
+}

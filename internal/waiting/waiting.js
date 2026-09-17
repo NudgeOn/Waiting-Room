@@ -43,7 +43,15 @@
     position.hidden=!queued;
     document.querySelector('#position-label').textContent=en?'Your approximate position':'내 대기 순번';
     const ahead=queued&&Number.isSafeInteger(progress?.usersAhead)&&progress.usersAhead>=0?progress.usersAhead:null;
-    document.querySelector('#position-value').textContent=ahead===null?(en?'Checking…':'확인 중…'):(en?`About #${(ahead+1).toLocaleString('en-US')}`:`약 ${(ahead+1).toLocaleString('ko-KR')}번째`);
+    const positionValue=document.querySelector('#position-value');
+    positionValue.textContent=ahead===null?(en?'Checking…':'확인 중…'):(en?`About #${(ahead+1).toLocaleString('en-US')}`:`약 ${(ahead+1).toLocaleString('ko-KR')}번째`);
+    if(body.dataset.template==='ticket'&&ahead!==null){
+      document.querySelector('#position-label').textContent=en?'Your approximate position':'예상 대기 순번';
+      const prefix=document.createElement('span'),number=document.createElement('span'),suffix=document.createElement('span');
+      prefix.className=suffix.className='sr-only';prefix.textContent=en?'About #':'약 ';suffix.textContent=en?'':'번째';
+      number.className='position-number';number.textContent=(ahead+1).toLocaleString(en?'en-US':'ko-KR');
+      positionValue.replaceChildren(prefix,number,suffix);
+    }
     document.querySelector('#position-detail').textContent=ahead===null?(en?'We’ll update your place shortly.':'대기 순번을 확인하고 있어요.'):(en?`${ahead.toLocaleString('en-US')} visitors ahead of you`:`내 앞에 약 ${ahead.toLocaleString('ko-KR')}명이 있어요.`);
     let estimate=values[4];
     const range=progress?.estimatedWaitSeconds;

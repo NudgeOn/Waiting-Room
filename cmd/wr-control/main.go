@@ -48,8 +48,12 @@ func database(ctx context.Context, owner bool) (*pgxpool.Pool, error) {
 	if owner {
 		user, secret = "wr_owner", "/run/secrets/owner_password"
 	}
-	password, err := localcontrol.ReadPrivate(secret, 64)
-	if err != nil || len(password) != 64 {
+	password, err := localcontrol.ReadPrivate(secret, 128)
+	validPassword := len(password) == 64
+	if owner {
+		validPassword = localcontrol.ValidOwnerPassword(string(password))
+	}
+	if err != nil || !validPassword {
 		return nil, errors.New("DB secret unavailable")
 	}
 	u := url.URL{Scheme: "postgres", User: url.UserPassword(user, string(password)), Host: "postgres:5432", Path: "/waiting_room", RawQuery: "sslmode=disable"}
@@ -177,6 +181,20 @@ func run() error {
 		go func() { _, _ = io.Copy(conn, os.Stdin); _ = conn.(*net.TCPConn).CloseWrite() }()
 		_, err = io.Copy(os.Stdout, conn)
 		return err
+	case "setup-status":
+		if len(os.Args) != 2 {
+			return errors.New("unexpected args")
+		}
+		pool, err := database(ctx, false)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		var completed bool
+		if err = pool.QueryRow(ctx, "SELECT completed OR EXISTS(SELECT 1 FROM auth_accounts) FROM auth_bootstrap WHERE singleton").Scan(&completed); err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(map[string]bool{"completed": completed})
 	case "token":
 		if len(os.Args) != 2 {
 			return errors.New("unexpected args")

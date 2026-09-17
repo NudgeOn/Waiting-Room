@@ -7,6 +7,7 @@ import net from 'node:net';
 import {execFileSync,spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {waitForRuntime} from './runtime-readiness.mjs';
+import {prepareCredentials} from './local-credentials.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const project=process.env.WR_LOCAL_BETA_PROJECT??'waiting-room-local-beta';
@@ -17,23 +18,9 @@ process.env.WR_LOCAL_BETA_SECRET_DIR=path.join(secretBase,'secrets');
 const compose=['compose','-p',project,'-f','deploy/compose/local-beta.yaml'];
 function run(bin,args,options={}){return execFileSync(bin,args,{cwd:root,stdio:'inherit',...options});}
 function docker(args,options){return run('docker',[...compose,...args],options);}
-function privateDirectory(dir){fs.mkdirSync(dir,{recursive:true,mode:0o700});const s=fs.lstatSync(dir);if(!s.isDirectory()||(s.mode&0o077))throw Error('Private non-symlink directory required');}
-function prepareSecrets(){
-  const base=secretBase,dir=path.join(base,'secrets');
-  const names=['owner-password','runtime-password'];
-  const files=names.map(n=>path.join(dir,n));
-  const present=files.map(f=>fs.existsSync(f));
-  if(present.some(Boolean)&&!present.every(Boolean))throw Error('Partial secret set; restore matching files. No credentials regenerated.');
-  if(!present.some(Boolean)){
-    // Refuse credential regeneration for a surviving DB or state volume.
-    for(const name of [project+'_database',project+'_state']){
-      const volumes=run('docker',['volume','ls','--format','{{.Name}}'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim().split('\n');
-      if(volumes.includes(name))throw Error('Existing install volume with missing secrets; restore matching secret backup.');
-    }
-    privateDirectory(base);privateDirectory(dir);
-    for(const file of files)fs.writeFileSync(file,crypto.randomBytes(32).toString('hex'),{mode:0o600,flag:'wx'});
-  }
-  for(const file of files){const s=fs.lstatSync(file);if(!s.isFile()||(s.mode&0o077)||s.size!==64||!/^[a-f0-9]{64}$/.test(fs.readFileSync(file,'utf8')))throw Error('Invalid private credential file');}
+function prepareSecrets(ownerPassword){
+  const volumes=run('docker',['volume','ls','--format','{{.Name}}'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim().split('\n');
+  prepareCredentials(secretBase,project,volumes,ownerPassword);
 }
 
 function setupTunnel(){
@@ -77,8 +64,8 @@ try{
       break;
     }
     case 'init':
-      if(args.length!==1||!['on','off'].includes(args[0]))throw Error('Choose initial TOTP explicitly: init on | init off');
-      prepareSecrets();docker(['up','-d','--wait','postgres']);docker(['run','--rm','initialize','init',args[0]]);docker(['up','-d','--wait','valkey']);docker(['run','--rm','queue-initialize']);break;
+      if((args.length!==1&&!(args.length===2&&args[1]==='--password-stdin'))||!['on','off'].includes(args[0]))throw Error('Choose initial TOTP explicitly: init on | init off');
+      prepareSecrets(args[1]?fs.readFileSync(0,'utf8'):undefined);docker(['up','-d','--wait','postgres']);docker(['run','--rm','initialize','init',args[0]]);docker(['up','-d','--wait','valkey']);docker(['run','--rm','queue-initialize']);break;
     case 'upgrade':
       // No implicit installation or secret regeneration in the upgrade path.
       for(const name of ['owner-password','runtime-password'])if(!fs.existsSync(path.join(secretBase,'secrets',name)))throw Error('Existing secret set required; upgrade never initializes a new installation.');
@@ -93,6 +80,10 @@ try{
     case 'bootstrap': docker(['run','--rm','bootstrap']);break;
     case 'token': docker(['exec','-T','control','/wr-control','token']);break;
     case 'setup': setupTunnel();break;
-    default: throw Error('Usage: node scripts/local-beta.mjs build|init on|init off|upgrade|up|bootstrap|token|setup|status|stop');
+    case 'wizard': {
+      const {startLocalWizard}=await import('./local-wizard.mjs');
+      await startLocalWizard({root,project,secretBase});break;
+    }
+    default: throw Error('Usage: node scripts/local-beta.mjs wizard|build|init on|init off|upgrade|up|bootstrap|token|setup|status|stop');
   }
 }catch(e){console.error(e.status===undefined?e.message:'Local Docker command failed. Existing data retained; inspect the failing stage.');process.exitCode=1;}

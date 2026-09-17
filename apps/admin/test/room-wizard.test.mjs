@@ -64,3 +64,11 @@ test('page helper rejects unsafe URL boundaries without fetching the target',()=
   for(const raw of ['http://shop.test/sale','https://user:pw@shop.test/sale','https://shop.test/sale?key=value','https://shop.test/#x','https://shop.test/a/../b','https://shop.test/%2fsale','https://shop.test/_wr/status','https://shop.test/api/admin/login'])assert.equal(pageConnection(raw),null,raw);
   assert.equal(pageConnection('https://shop.test:8443').origin,'https://shop.test:8443');
 });
+
+test('all three templates survive save and re-opening; unknown templates fail validation',()=>{
+  for(const templateId of ['calm','ticket','card']){
+    const values={...valid(),templateId};assert.deepEqual(validateRoomWizard(values),{});
+    const saved=roomFromWizard(values,newRoom());assert.equal(saved.theme.templateId,templateId);assert.equal(roomWizardValues(saved).templateId,templateId);
+  }
+  for(const templateId of ['../calm','remote','https://evil.test/style'])assert.ok(validateRoomWizard({...valid(),templateId}).templateId);
+});

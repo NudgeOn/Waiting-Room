@@ -83,10 +83,7 @@ Developing from source requires Go 1.26.8 and Node.js 22.12+:
 ```sh
 npm ci --ignore-scripts
 node scripts/local-beta.mjs build
-node scripts/local-beta.mjs init on
-node scripts/local-beta.mjs up
-node scripts/local-beta.mjs bootstrap
-node scripts/local-beta.mjs setup
+node scripts/local-beta.mjs wizard
 ```
 
 **Queue lab (20 visitors, 3 admitted, 17 waiting)** — see the [local lab guide](docs/operators/local-lab.md):
@@ -100,7 +97,7 @@ make lab               # browser journey: open http://127.0.0.1:18080/shop
 **Install planner (no database, no writes)**:
 
 ```sh
-make preview           # http://127.0.0.1:18770/install-preview
+make preview           # planning only: http://127.0.0.1:18770/install-preview
 go run ./cmd/wrctl --help
 ```
 
@@ -125,7 +122,7 @@ internal/
   queue/model      single-threaded reference model and randomized invariants
   queue/valkeystore Valkey Functions store (runtime_v3.lua)
   admission/       Ed25519 admission tokens
-  waiting/         template registry and the calm visitor page
+  waiting/         template registry and Calm / Ticket / Card visitor pages
   adminauth/       Argon2id, TOTP, recovery, sessions, CSRF, RBAC, PostgreSQL store
   localcontrol/    installation state, migrations, identity, signed config
   runtimeplane/    Gateway and Coordinator HTTP roles
@@ -168,7 +165,8 @@ v1 is single-region FIFO only. Lottery, priority and weighted policies are reser
 - [Threat model](docs/security/threat-model.md) and [failure matrix](docs/security/failure-matrix.md)
 - [Architecture decisions](docs/adr/)
 - [Operator guides](docs/operators/) — labs, install planner, cost estimate, clock diagnostic
-- [Visitor template guide](docs/design/calm.md)
+- [Waiting page templates](docs/operators/waiting-templates.md)
+- [Visitor template developer guide](docs/design/calm.md)
 - [Evidence bundles](docs/evidence/) — every PASS in the PRDs points at a raw log here. A passing unit test never qualifies the product for production.
 
 ## Part of NudgeOn

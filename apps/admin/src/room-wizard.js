@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keep local guidance aligned with internal/control/config.go. The server remains
 // authoritative; these checks never probe a hostname or an origin.
+import {WAITING_TEMPLATES} from './waiting-templates.js';
 export const ROOM_STEPS = [
   {label:'연결',title:'어떤 서비스를 보호할까요?',description:'보호할 페이지를 입력하고, 방문자가 대기할 주소를 정하세요.',fields:['targetURL','id','name','hostname','origin','healthURL']},
   {label:'경로',title:'대기열을 적용할 경로를 정하세요',description:'결제·예약처럼 보호할 경로를 선택하고, 대기 없이 통과할 경로를 구분합니다.',fields:['protect','exclude']},
   {label:'입장 인원',title:'서버가 감당할 만큼 입장시켜요',description:'먼저 도착한 순서대로 입장합니다. 서버의 처리량을 기준으로 세 값을 설정하세요.',fields:['leases','rate','ttl']},
-  {label:'대기 화면',title:'기다리는 순간에도 서비스답게',description:'방문자에게 보여 줄 문구와 기본 색상을 정하세요. 오른쪽 미리보기에 바로 반영됩니다.',fields:['locale','color','title','message']},
+  {label:'대기 화면',title:'기다리는 순간에도 서비스답게',description:'방문자에게 보여 줄 문구와 기본 색상을 정하세요. 오른쪽 미리보기에 바로 반영됩니다.',fields:['templateId','locale','color','title','message']},
   {label:'검토',title:'저장 전 검토',description:'설정을 확인하고 저장하세요. 저장 후 서비스에 적용하고 입장을 시작할 수 있어요.',fields:['active']},
 ];
 
 export function roomWizardValues(room){
-  return {targetURL:'',addressMode:'subdomain',showEstimate:room.theme.showEstimatedWait,id:room.id,name:room.name,hostname:room.hostname,origin:room.origin,healthURL:room.healthURL,protect:room.protectPrefixes.join('\n'),exclude:room.excludePrefixes.join('\n'),leases:String(room.limits.maxActiveAdmissionLeases),rate:String(room.limits.admissionsPerMinute),ttl:String(room.limits.admissionTtlSeconds),locale:room.theme.locale,color:room.theme.primaryColor,title:room.theme.title,message:room.theme.message,logoImage:room.theme.logoImage||'',active:room.active};
+  return {templateId:room.theme.templateId,targetURL:'',addressMode:'subdomain',showEstimate:room.theme.showEstimatedWait,id:room.id,name:room.name,hostname:room.hostname,origin:room.origin,healthURL:room.healthURL,protect:room.protectPrefixes.join('\n'),exclude:room.excludePrefixes.join('\n'),leases:String(room.limits.maxActiveAdmissionLeases),rate:String(room.limits.admissionsPerMinute),ttl:String(room.limits.admissionTtlSeconds),locale:room.theme.locale,color:room.theme.primaryColor,title:room.theme.title,message:room.theme.message,logoImage:room.theme.logoImage||'',active:room.active};
 }
 export function prefixLines(value){return value.split('\n').map(line=>line.trim()).filter(Boolean);}
 export function prefixMatches(prefix,path){const canonical=prefix.replace(/\/$/,'');return canonical===''||path===canonical||path.startsWith(canonical+'/');}
@@ -60,6 +61,7 @@ export function validateRoomWizard(values,{profile='standard-10k',rooms=[]}={}){
   for(const [field,label,min,max] of [['leases','동시에 유지할 입장권 수',1,bounds.leases],['rate','1분당 입장 허용 인원',1,bounds.rate],['ttl','입장권 유효 시간',60,3600]]){
     if(!/^\d+$/.test(values[field])||!Number.isSafeInteger(Number(values[field]))||Number(values[field])<min||Number(values[field])>max)errors[field]=`${label}는 ${min.toLocaleString('ko-KR')}~${max.toLocaleString('ko-KR')} 사이의 정수로 입력하세요.`;
   }
+  if(!WAITING_TEMPLATES.some(item=>item.id===values.templateId))errors.templateId='기본 제공 템플릿을 선택하세요.';
   if(!['ko','en'].includes(values.locale))errors.locale='한국어 또는 English를 선택하세요.';
   if(!/^#[a-fA-F0-9]{6}$/.test(values.color))errors.color='색상을 #과 6자리 HEX로 입력하세요. 예: #105641';
   if(!values.title.trim()||!plain(values.title,120))errors.title='안내 제목을 1~120자로 입력하세요. HTML 기호는 사용할 수 없습니다.';
@@ -71,7 +73,7 @@ export function validateRoomWizard(values,{profile='standard-10k',rooms=[]}={}){
   return errors;
 }
 
-export function roomFromWizard(values,room){return {...room,id:values.id,name:values.name,hostname:values.hostname,origin:values.origin,healthURL:values.healthURL,protectPrefixes:prefixLines(values.protect),excludePrefixes:prefixLines(values.exclude),limits:{maxActiveAdmissionLeases:Number(values.leases),admissionsPerMinute:Number(values.rate),admissionTtlSeconds:Number(values.ttl)},theme:{...room.theme,showEstimatedWait:Boolean(values.showEstimate),logoImage:values.logoImage||undefined,locale:values.locale,primaryColor:values.color,title:values.title,message:values.message},active:values.active};}
+export function roomFromWizard(values,room){return {...room,id:values.id,name:values.name,hostname:values.hostname,origin:values.origin,healthURL:values.healthURL,protectPrefixes:prefixLines(values.protect),excludePrefixes:prefixLines(values.exclude),limits:{maxActiveAdmissionLeases:Number(values.leases),admissionsPerMinute:Number(values.rate),admissionTtlSeconds:Number(values.ttl)},theme:{...room.theme,templateId:values.templateId,showEstimatedWait:Boolean(values.showEstimate),logoImage:values.logoImage||undefined,locale:values.locale,primaryColor:values.color,title:values.title,message:values.message},active:values.active};}
 
 export function previewRoomRoute(path,values){
   if(!validRoomPath(path))return {kind:'invalid',label:'유효한 경로를 입력하세요',description:'도메인을 제외하고 /로 시작하는 경로를 입력하세요.'};

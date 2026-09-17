@@ -9728,7 +9728,7 @@
                           "type": "object",
                           "properties": {
                             "templateId": {
-                              "const": "calm"
+                              "enum": ["calm", "ticket", "card"]
                             }
                           },
                           "required": [
@@ -10287,7 +10287,9 @@
           "templateId": {
             "type": "string",
             "enum": [
-              "calm"
+              "calm",
+              "ticket",
+              "card"
             ],
             "default": "calm",
             "description": "Trusted built-in waiting page template, saved in drafts and activated by signed publication."

@@ -10,7 +10,7 @@ import (
 
 func TestTemplateRegistry(t *testing.T) {
 	entries := AvailableTemplates()
-	if len(entries) != 1 || entries[0].ID != "calm" {
+	if len(entries) != 3 || entries[0].ID != "calm" {
 		t.Fatal(entries)
 	}
 	entries[0].ID = "changed"
@@ -48,7 +48,7 @@ func TestAssetAllowlist(t *testing.T) {
 		method, path string
 		want         int
 	}{
-		{"GET", "/_wr/assets/calm.css", 200}, {"GET", "/_wr/assets/waiting.js", 200}, {"HEAD", "/_wr/assets/calm.css", 200},
+		{"GET", "/_wr/assets/ticket.css", 200}, {"GET", "/_wr/assets/card.css", 200}, {"GET", "/_wr/assets/calm.css", 200}, {"GET", "/_wr/assets/waiting.js", 200}, {"HEAD", "/_wr/assets/calm.css", 200},
 		{"POST", "/_wr/assets/calm.css", 405}, {"GET", "/_wr/assets/../page.html", 404}, {"GET", "/_wr/assets/custom.css", 404},
 	} {
 		w := httptest.NewRecorder()
@@ -61,6 +61,27 @@ func TestAssetAllowlist(t *testing.T) {
 		}
 		if w.Code == 200 && (w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("X-Content-Type-Options") != "nosniff") {
 			t.Fatal("asset headers")
+		}
+	}
+}
+
+func TestAllTemplatesKeepSharedStateControls(t *testing.T) {
+	for _, entry := range AvailableTemplates() {
+		r, err := NewRenderer(entry.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		if err = r.Render(&out, Page{ThemeEnabled: true, ThemeTitle: "<script>unsafe</script>", ShowEstimatedWait: true}); err != nil {
+			t.Fatal(err)
+		}
+		for _, marker := range []string{`data-template="` + entry.ID + `"`, `/_wr/assets/calm.css`, `/_wr/assets/` + entry.ID + `.css`, `id="position-value"`, `id="estimate"`, `id="claim"`, `id="retry"`, `id="language"`} {
+			if !strings.Contains(out.String(), marker) {
+				t.Fatalf("%s missing %s", entry.ID, marker)
+			}
+		}
+		if strings.Contains(out.String(), "<script>unsafe") {
+			t.Fatal("unescaped title")
 		}
 	}
 }

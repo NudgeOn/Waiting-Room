@@ -2,6 +2,7 @@
 import React,{useEffect,useState} from 'react';
 import {api,provisioningURI,USER_PATTERN,RECOVERY_PATTERN} from './api.js';
 import {controlAPI} from './control-api.js';
+import {downloadSecret} from './install-secrets.js';
 
 export function Field({label,name,type='text',...props}){return <label className="field"><span>{label}</span><input name={name} type={type} required {...props}/></label>;}
 export function Submit({busy,children}){return <button className="primary" disabled={busy}>{busy?'처리 중…':children}</button>;}
@@ -34,7 +35,7 @@ export function Enrollment({pending,account,perform,accept,back,busy,csrf}){
 }
 export function RecoveryCodes({codes,onDone}){
   const [saved,setSaved]=useState(false);
-  return <><h2>복구 코드를 보관하세요</h2><p className="intro">다시 표시되지 않습니다. 각 코드는 한 번만 사용할 수 있습니다.</p><ol className="recovery-codes">{codes.map(code=><li key={code}><code>{code}</code></li>)}</ol><label className="check"><input type="checkbox" checked={saved} onChange={e=>setSaved(e.target.checked)}/>안전한 곳에 코드를 보관했습니다.</label><button className="primary" disabled={!saved} onClick={onDone}>계속</button></>;
+  return <><h2>복구 코드를 보관하세요</h2><p className="intro">다시 표시되지 않습니다. 각 코드는 한 번만 사용할 수 있습니다.</p><ol className="recovery-codes">{codes.map(code=><li key={code}><code>{code}</code></li>)}</ol><button className="secondary" onClick={()=>downloadSecret('waiting-room-recovery-codes.txt',codes.join('\n')+'\n')}>복구 코드 다운로드</button><label className="check"><input type="checkbox" checked={saved} onChange={e=>setSaved(e.target.checked)}/>안전한 곳에 코드를 보관했습니다.</label><button className="primary" disabled={!saved} onClick={onDone}>계속</button></>;
 }
 export function Session({session,csrf,perform,logout,openControl}){
   return <><h2>관리자 세션</h2><p className="intro">서버에서 확인한 현재 인증 상태입니다.</p><dl className="session"><dt>사용자</dt><dd>{session.userId}</dd><dt>역할</dt><dd>{session.role}</dd><dt>MFA 인증</dt><dd>{session.mfaVerified?'완료':'TOTP OFF'}</dd><dt>세션 만료</dt><dd>{new Date(session.idleExpiresAt).toLocaleString('ko-KR')}</dd></dl>
