@@ -15,7 +15,18 @@ for(const platform of ['linux','darwin'])for(const arch of ['amd64','arm64']){
   execFileSync('go',['build','-trimpath','-ldflags',`-s -w -X waiting-room/internal/installer.DefaultImage=${image} -X waiting-room/internal/installer.Version=${version}`,'-o',path.join(stage,'wrctl'),'./cmd/wrctl'],{stdio:'inherit',env:{...process.env,CGO_ENABLED:'0',GOOS:platform,GOARCH:arch}});
   fs.copyFileSync('LICENSE',path.join(stage,'LICENSE'));
   fs.writeFileSync(path.join(stage,'runtime-image.txt'),image+'\n');
-  fs.copyFileSync('docs/releases/quick-start.md',path.join(stage,'README.md'));
+  fs.writeFileSync(path.join(stage,'README.md'),[
+    '# NudgeOn Waiting Room Preview',
+    '',
+    'This loopback-only Preview requires Docker with Compose.',
+    '',
+    'Run `./wrctl install` followed by `./wrctl setup`.',
+    'After first-admin setup, open https://127.0.0.1:19443.',
+    'The demo Gateway is at https://127.0.0.1:20443.',
+    '',
+    'See https://github.com/NudgeOn/Waiting-Room#readme for usage and upgrade instructions.',
+    '',
+  ].join('\n'));
   const filename=name+'.tar.gz';
   execFileSync('tar',['-czf',path.join(output,filename),'-C',stage,'wrctl','LICENSE','runtime-image.txt','README.md'],{stdio:'inherit'});
   sums.push(crypto.createHash('sha256').update(fs.readFileSync(path.join(output,filename))).digest('hex')+'  '+filename);

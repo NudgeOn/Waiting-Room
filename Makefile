@@ -3,7 +3,8 @@ export GOMODCACHE ?= $(CURDIR)/.cache/go-mod
 
 .PHONY: check check-security test-unit check-docs lint-api test-contract fmt-check vet test-final
 
-check: fmt-check vet test-unit check-docs lint-api test-contract test-admin-ui test-install-plan-schema
+check: fmt-check vet test-unit lint-api test-contract test-admin-ui test-install-plan-schema
+	node scripts/check-docs.mjs --if-present
 
 # Uses the current public advisory databases; intentionally separate from the
 # offline source checks. Scan only shipped source, not local build experiments.

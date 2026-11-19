@@ -2,13 +2,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import YAML from 'yaml';
 import { parsePRD, validateGraph, validateDelivery, validateEvidence, isDeliveryEvidence, verifyEvidenceFiles, sourceDigest, validateSupportMatrix, validateBenchmarkProfiles, finalGate } from './prd.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const files = ['main-prd.md', ...Array.from({length: 8}, (_, i) => 'sub-prd_' + String(i+1).padStart(2,'0') + '.md')];
 const records = [], errors = [];
+if (execFileSync('git', ['ls-files', '-z', '--', 'docs/'], {cwd: root}).length !== 0) {
+  console.error('NO-GO: private docs are tracked by Git.');
+  process.exit(1);
+}
+if (!fs.existsSync(path.join(root, 'docs', files[0]))) {
+  if (process.argv.includes('--if-present') && !process.argv.includes('--final')) {
+    console.log('SKIP: private docs are unavailable in this checkout.');
+    process.exit(0);
+  }
+  console.error('NO-GO: private docs are required for this check.');
+  process.exit(1);
+}
 for (const file of files) {
   try {
     const text = fs.readFileSync(path.join(root, 'docs', file), 'utf8');
@@ -51,11 +63,6 @@ for (const entry of owners.requirements) {
 if(new Set(owners.requirements.map(x=>x.id)).size!==owners.requirements.length) errors.push('Duplicate requirement ownership');
 errors.push(...validateSupportMatrix(YAML.parse(fs.readFileSync(path.join(root,'support-matrix.yaml'),'utf8'))));
 errors.push(...validateBenchmarkProfiles(YAML.parse(fs.readFileSync(path.join(root,'docs/benchmarks/profiles.yaml'),'utf8'))));
-for(const f of files) {
-  const ignored=spawnSync('git',['check-ignore','--no-index','-q','docs/'+f],{cwd:root});
-  if(ignored.status===0) errors.push('Git ignores docs/'+f);
-  else if(ignored.status!==1) errors.push('Cannot verify Git ignore rules');
-}
 if(process.argv.includes('--final')) errors.push(...finalGate(records));
 if(errors.length){ console.error(errors.map(x=>'NO-GO: '+x).join('\n')); process.exitCode=1; }
-else console.log('PASS: 9 PRDs; ownership, dependency graph, checklist, links, evidence rules and Git tracking.');
+else console.log('PASS: 9 PRDs; ownership, dependency graph, checklist, links, evidence rules and private Git scope.');

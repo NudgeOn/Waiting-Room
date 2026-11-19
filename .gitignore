@@ -1,4 +1,5 @@
-# Local build outputs and credentials. docs/ is intentionally tracked.
+# Private project documents, local build outputs and credentials.
+/docs/
 /build/
 /.cache/
 /.playwright-mcp/

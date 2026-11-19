@@ -1,7 +1,6 @@
 # Contributing
 
-Read [main-prd.md](docs/main-prd.md), then the relevant sub-PRD and its dependencies.
-Keep implementation changes and their checklist/test evidence in the same review.
+If you have the private project documents, read the main PRD and relevant sub-PRD before changing implementation. Run `make check-docs` to verify local planning and test evidence. Summarize the validation results in the review.
 
 Run `npm ci --ignore-scripts` and `make check` before submitting.
 Add tests for changed behavior, especially queue invariants and failure boundaries.

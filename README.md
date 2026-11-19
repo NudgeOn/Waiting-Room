@@ -8,10 +8,6 @@
 </p>
 
 <p align="center">
-  <img src="docs/releases/social-preview.png" alt="NudgeOn Waiting Room — install locally, see the queue, control admission" width="960" />
-</p>
-
-<p align="center">
   <b>English</b> · <a href="README.ko.md">한국어</a>
 </p>
 
@@ -19,7 +15,7 @@
 
 Put it in front of your existing site or API. When traffic spikes for a flash sale, ticket drop, or signup opening, visitors are held in a strict first-in-first-out queue and admitted at a rate you control. Operators can adjust admission to the origin from an admin screen instead of a terminal. Apache-2.0, no external telemetry.
 
-> **The published release remains Preview.** The fixed image passed local M1/M2 technical acceptance; final Beta B6 awaits observed operator usability acceptance. The working source adds page URL setup, a suggested waiting subdomain, a 60-second admission TTL, and approximate queue position and wait estimates. Follow the [Beta checklist](docs/beta-plan.md) for the distinct verification scopes of the published Preview and working source. Production installation, sustained 10K/100K load qualification and HA remain separate milestones.
+> **The published release remains Preview.** The fixed image passed local M1/M2 technical acceptance; final Beta B6 awaits observed operator usability acceptance. The working source adds page URL setup, a suggested waiting subdomain, a 60-second admission TTL, and approximate queue position and wait estimates. Follow the Beta checklist for the distinct verification scopes of the published Preview and working source. Production installation, sustained 10K/100K load qualification and HA remain separate milestones.
 
 ## What it does today
 
@@ -34,28 +30,17 @@ Put it in front of your existing site or API. When traffic spikes for a flash sa
 - **Guided planning**: six steps for scale, environment, capacity, security, review and optional cost; five steps for a Room draft with field validation and waiting-page preview.
 - **`calm` visitor page**: a built-in, brandable waiting screen (Korean/English) that keeps a visitor's place across refreshes.
 
-The working source adds [page connection and queue progress](docs/operators/page-and-wait-progress.md): enter a protected HTTPS page to fill its origin and path, then choose a waiting hostname. Position comes from the current queue; the time range uses recent admissions. DNS and HTTPS still need to be connected in the actual service environment.
+The working source adds page connection and queue progress: enter a protected HTTPS page to fill its origin and path, then choose a waiting hostname. Position comes from the current queue; the time range uses recent admissions. DNS and HTTPS still need to be connected in the actual service environment.
 
-Admin **Traffic Lab** runs Quick 20 and Smoke 1K against a fixed sample origin. [Usage and limits](docs/operators/traffic-lab.md): local correctness checks only; no production URL or profile qualification.
-
-<p align="center">
-  <img src="docs/design/calm-concept.png" alt="The calm waiting screen: 'You are waiting for your turn', status Waiting, estimated wait still being calculated" width="640" />
-</p>
-
-![Local operator dashboard demo](docs/releases/demo.gif)
-
-Actual states captured during a local Docker run: HOLD → AUTO → ADMITTED. These are a small functional demo, not a load benchmark.
+Admin **Traffic Lab** runs Quick 20 and Smoke 1K against a fixed sample origin. Usage and limits: local correctness checks only; no production URL or profile qualification.
 
 ## How it works
-
-![Waiting Room runtime architecture: visitor to Gateway to Coordinator to Valkey, Gateway proxying admitted requests to the origin, Control and PostgreSQL publishing signed config](docs/architecture/runtime-architecture.svg)
 
 - **Main path**: Browser or app → Gateway → Coordinator → Valkey. A visitor moves `WAITING → READY → ADMITTED`; the Coordinator promotes the head of the queue every 100 ms within the lease cap and the rolling 60-second rate, all decided atomically in one Valkey Function.
 - **Admitted requests** carry an Ed25519 token that the Gateway verifies locally, then proxies to your origin without touching Valkey. Waiting Room headers and `__Host-wr` cookies from the client are stripped first, so the origin only ever sees requests with a valid admission.
 - **Trust boundaries**: external visitors / public edge (Gateway) / internal plane (Coordinator, Valkey, Control, PostgreSQL on a private Docker network with per-role mTLS identities) / customer origin / loopback-only admin.
 - **Control plane**: the admin UI talks to Control over HTTPS with session cookies, TOTP and CSRF tokens. Control writes accounts, sessions, config revisions and audit rows to PostgreSQL in single transactions and publishes runtime config only as an Ed25519-signed snapshot. Gateway and Coordinator refuse to serve without one.
 - **Modes** are `OFF` (pass through), `AUTO` (admit within cap and rate), `HOLD` (existing admissions pass, no new promotions), plus internal `DRAINING` and `RECOVERY_HOLD`. The 10K/100K numbers are a hard cap on `WAITING + READY + ADMITTED` per installation, not a count of TCP connections.
-- **Interactive version**: open [`docs/architecture/runtime-architecture.html`](docs/architecture/runtime-architecture.html) in a browser for search, path tracing, source links into the code, dark mode and PNG/SVG export. The diagram is generated from [`runtime-architecture.json`](docs/architecture/runtime-architecture.json), whose source references are verified against the repository at render time.
 
 ## Quick start
 
@@ -66,7 +51,7 @@ Download the CLI for your OS and CPU from [v0.1.0-preview.1](https://github.com/
 ./wrctl setup           # private first-admin token + local setup tunnel
 ```
 
-With a runtime containing the new [setup wizard](docs/operators/setup-wizard.md), review and apply installation settings and measured password calibration before registering the first administrator. Complete authenticator registration, then open `https://127.0.0.1:19443`. The visitor Gateway is `https://127.0.0.1:20443`. TLS is local and self-signed. This Preview binds to loopback and includes a demo origin.
+With a runtime containing the new setup wizard, review and apply installation settings and measured password calibration before registering the first administrator. Complete authenticator registration, then open `https://127.0.0.1:19443`. The visitor Gateway is `https://127.0.0.1:20443`. TLS is local and self-signed. This Preview binds to loopback and includes a demo origin.
 
 ```sh
 ./wrctl status
@@ -76,7 +61,7 @@ With a runtime containing the new [setup wizard](docs/operators/setup-wizard.md)
 ./wrctl upgrade
 ```
 
-Upgrade involves downtime and retains existing volumes, keys, accounts and settings. On a migration failure, retry the recorded upgrade; automatic rollback is not supported by the public Preview. The current source candidate adds verified cold backups and explicit v3/v4 → v5 migration; see [recovery and upgrade](docs/operators/recovery-upgrade.md) for version requirements and restoration into a new installation. See the [downloaded CLI guide](docs/releases/quick-start.md) and [local Docker guide](docs/local-docker.md). macOS binaries are unsigned and not notarized.
+Upgrade involves downtime and retains existing volumes, keys, accounts and settings. On a migration failure, retry the recorded upgrade; automatic rollback is not supported by the public Preview. The current source candidate adds verified cold backups and explicit v3/v4 → v5 migration; see recovery and upgrade for version requirements and restoration into a new installation. See the downloaded CLI guide and local Docker guide. macOS binaries are unsigned and not notarized.
 
 Developing from source requires Go 1.26.8 and Node.js 22.12+:
 
@@ -86,7 +71,7 @@ node scripts/local-beta.mjs build
 node scripts/local-beta.mjs wizard
 ```
 
-**Queue lab (20 visitors, 3 admitted, 17 waiting)** — see the [local lab guide](docs/operators/local-lab.md):
+**Queue lab (20 visitors, 3 admitted, 17 waiting)** — see the local lab guide:
 
 ```sh
 make lab-valkey        # dedicated Valkey on 127.0.0.1:16379
@@ -150,24 +135,17 @@ M1 and M2 have passed their local exit criteria. Beta release approval remains *
 | M5 | High Scale 100K release candidate on Helm | ⬜ Planned | Helm/HA failure tests, repeated 100K qualification and soak remain. |
 | M6 | v1.0 GA | ⬜ Planned | Requires every sub-PRD GO and all main-PRD final tests PASS. |
 
-Latest evidence: [2026-09-10 M2 acceptance and remaining Beta review](docs/evidence/beta-20260910-m2-latency.md).
-Earlier evidence: [runtime and recovery](docs/evidence/beta-runtime-progress.md),
-[workspace / installation](docs/evidence/admin-workspace-summary.md),
-[URL diagnosis](docs/evidence/admin-route-check-summary.md).
-The status badge changes from `preview` to `beta` only after the [B6 release review](docs/beta-plan.md) records **GO**.
+Latest evidence: 2026-09-10 M2 acceptance and remaining Beta review.
+Earlier evidence: runtime and recovery,
+workspace / installation,
+URL diagnosis.
+The status badge changes from `preview` to `beta` only after the B6 release review records **GO**.
 
 v1 is single-region FIFO only. Lottery, priority and weighted policies are reserved in the algorithm registry for later without an API redesign. Multi-region, official mobile SDKs, CAPTCHA and a hosted SaaS are out of scope for v1.
 
 ## Documentation
 
-- [Main PRD and release gates](docs/main-prd.md) — start here; each `docs/sub-prd_0x.md` owns one area.
-- [Beta plan](docs/beta-plan.md) and [development log](docs/evidence/beta-development.md)
-- [Threat model](docs/security/threat-model.md) and [failure matrix](docs/security/failure-matrix.md)
-- [Architecture decisions](docs/adr/)
-- [Operator guides](docs/operators/) — labs, install planner, cost estimate, clock diagnostic
-- [Waiting page templates](docs/operators/waiting-templates.md)
-- [Visitor template developer guide](docs/design/calm.md)
-- [Evidence bundles](docs/evidence/) — every PASS in the PRDs points at a raw log here. A passing unit test never qualifies the product for production.
+Detailed PRDs, operating guides, and acceptance evidence are maintained privately.
 
 ## Part of NudgeOn
 

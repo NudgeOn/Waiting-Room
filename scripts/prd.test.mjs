@@ -63,7 +63,12 @@ test('support matrix rejects wildcard versions and false qualification',()=>{
 });
 
 test('benchmark targets respect default retention, skew and rolling-rate budgets',()=>{
-  const profiles=JSON.parse(fs.readFileSync(new URL('../docs/benchmarks/profiles.yaml',import.meta.url)));
+  const profile={
+    id:'baseline', visitorCap:10000, idempotencyCap:10000, leaseCap:5000,
+    admissionTTLSeconds:60, idempotencyTTLSeconds:600, ratePerMinute:2400,
+    joinPerSecond:10, claimPerSecond:10, peakClaimPerSecond:20, peakSeconds:10, steadySeconds:60,
+  };
+  const profiles={schemaVersion:1, measurement:{clockSkewSeconds:5}, profiles:[profile,{...profile,id:'alternate'}]};
   assert.deepEqual(validateBenchmarkProfiles(profiles),[]);
   const excessive=structuredClone(profiles);excessive.profiles[1].joinPerSecond=1000;excessive.profiles[1].claimPerSecond=1000;
   assert.ok(validateBenchmarkProfiles(excessive).some(e=>e.includes('idempotency capacity')));

@@ -8,10 +8,6 @@
 </p>
 
 <p align="center">
-  <img src="docs/releases/social-preview.png" alt="NudgeOn Waiting Room 설치와 운영" width="960" />
-</p>
-
-<p align="center">
   <a href="README.md">English</a> · <b>한국어</b>
 </p>
 
@@ -19,7 +15,7 @@
 
 기존 사이트나 API 앞에 설치합니다. 한정 판매, 티켓 오픈, 회원 신청처럼 접속이 몰리는 순간에 방문자를 선착순 대기열로 받아 두고, 운영자가 정한 속도로 입장시킵니다. 원본 서비스는 감당할 수 있는 만큼만 요청을 받고, 운영자는 터미널이 아닌 관리자 화면에서 대기열을 제어합니다. Apache-2.0이며 외부 telemetry가 없습니다.
 
-> **현재 배포 표시는 Preview입니다.** 고정 이미지의 M1/M2 로컬 기술 수용은 통과했으며, Beta 최종 B6는 실제 운영자의 사용성 수용을 기다리고 있습니다. 현재 작업 소스에는 페이지 주소 입력, 기본 서브도메인 제안, 입장권 TTL 60초와 대기 순번·예상시간 안내를 추가했습니다. 배포된 Preview와 작업 소스의 검증 범위는 [Beta 계획](docs/beta-plan.md)을 따릅니다. Production 설치와 10K/100K 지속 부하·HA 검증은 별도 단계입니다.
+> **현재 배포 표시는 Preview입니다.** 고정 이미지의 M1/M2 로컬 기술 수용은 통과했으며, Beta 최종 B6는 실제 운영자의 사용성 수용을 기다리고 있습니다. 현재 작업 소스에는 페이지 주소 입력, 기본 서브도메인 제안, 입장권 TTL 60초와 대기 순번·예상시간 안내를 추가했습니다. 배포된 Preview와 작업 소스의 검증 범위는 Beta 계획을 따릅니다. Production 설치와 10K/100K 지속 부하·HA 검증은 별도 단계입니다.
 
 ## 지금 할 수 있는 것
 
@@ -32,28 +28,17 @@
 - **설치 계획 CLI**(`wrctl plan`, `wrctl estimate`, `wrctl preview`): 오프라인 10K/100K profile 검증과 비용 비교.
 - **`calm` 대기 화면**: 새로고침해도 순서가 유지되는 내장 한국어/영어 대기 페이지. 도입 고객 브랜드를 앞세울 수 있습니다.
 
-현재 작업 소스의 [페이지 연결·대기 안내](docs/operators/page-and-wait-progress.md)는 보호할 HTTPS 페이지에서 원본과 경로를 채우고 별도 대기실 주소를 설정합니다. 순번은 현재 대기열에서, 예상시간은 최근 입장 속도에서 계산한 대략적인 값입니다. DNS와 HTTPS 설정은 실제 서비스 환경에서 연결해야 합니다.
+현재 작업 소스의 페이지 연결·대기 안내는 보호할 HTTPS 페이지에서 원본과 경로를 채우고 별도 대기실 주소를 설정합니다. 순번은 현재 대기열에서, 예상시간은 최근 입장 속도에서 계산한 대략적인 값입니다. DNS와 HTTPS 설정은 실제 서비스 환경에서 연결해야 합니다.
 
-관리자 **Traffic Lab**에서 Quick 20·Smoke 1K를 실행하고 결과·방문자 순번·JSON을 확인합니다. [사용법과 범위](docs/operators/traffic-lab.md): 고정 샘플 원본의 기능 검사이며 production URL 시험이나 처리 용량 인증을 대신하지 않습니다.
-
-<p align="center">
-  <img src="docs/design/calm-concept.png" alt="calm 대기 화면: 순서를 기다리고 있어요, 입장 상태 대기 중, 예상 대기 시간 계산 중" width="640" />
-</p>
-
-![Local operator dashboard demo](docs/releases/demo.gif)
-
-실제 로컬 Docker 실행에서 캡처한 HOLD → AUTO → ADMITTED 흐름입니다. 소규모 기능 데모이며 부하 성능 검증은 아닙니다.
+관리자 **Traffic Lab**에서 Quick 20·Smoke 1K를 실행하고 결과·방문자 순번·JSON을 확인합니다. 사용법과 범위: 고정 샘플 원본의 기능 검사이며 production URL 시험이나 처리 용량 인증을 대신하지 않습니다.
 
 ## 동작 구조
-
-![Waiting Room 런타임 아키텍처: 방문자 → Gateway → Coordinator → Valkey, Gateway가 입장 요청을 원본으로 proxy, Control과 PostgreSQL이 서명 설정을 배포](docs/architecture/runtime-architecture.svg)
 
 - **주 경로**: 브라우저·앱 → Gateway → Coordinator → Valkey. 방문자는 `WAITING → READY → ADMITTED`로 이동하고, Coordinator는 100ms마다 lease cap과 최근 60초 rate 안에서 대기열 선두를 promote합니다. 이 판정은 Valkey Function 하나에서 원자적으로 끝납니다.
 - **입장 요청**은 Ed25519 토큰을 가지고 오며, Gateway가 로컬에서 검증한 뒤 Valkey를 거치지 않고 원본으로 proxy합니다. 클라이언트가 보낸 Waiting Room 헤더와 `__Host-wr` 쿠키는 먼저 제거되므로 원본은 유효한 입장을 가진 요청만 받습니다.
 - **신뢰 경계**: 외부 방문자 / 공개 에지(Gateway) / 내부 평면(Coordinator, Valkey, Control, PostgreSQL. Docker 내부 네트워크와 역할별 mTLS identity) / 고객 원본 / loopback 전용 관리자.
 - **제어 평면**: 관리자 화면은 세션 쿠키, TOTP, CSRF 토큰으로 Control과 HTTPS 통신합니다. Control은 계정·세션·설정 revision·감사 로그를 단일 transaction으로 PostgreSQL에 쓰고, runtime 설정은 Ed25519로 서명한 snapshot으로만 배포합니다. Gateway와 Coordinator는 서명 없이는 서비스하지 않습니다.
 - **운영 모드**는 `OFF`(통과), `AUTO`(cap과 rate 안에서 입장), `HOLD`(기존 입장은 통과, 신규 promotion 중지)와 내부 `DRAINING`, `RECOVERY_HOLD`입니다. 10K/100K는 설치 전체의 `WAITING + READY + ADMITTED` 합에 대한 hard cap이며 동시 TCP 연결 수가 아닙니다.
-- **인터랙티브 버전**: [`docs/architecture/runtime-architecture.html`](docs/architecture/runtime-architecture.html)을 브라우저에서 열면 검색, 경로 추적, 코드 소스 링크, 다크 모드, PNG/SVG 내보내기를 쓸 수 있습니다. 다이어그램은 [`runtime-architecture.json`](docs/architecture/runtime-architecture.json)에서 생성되며, 소스 참조는 렌더링 시 저장소와 대조해 검증됩니다.
 
 ## 빠르게 시작하기
 
@@ -64,7 +49,7 @@
 ./wrctl setup           # 일회용 관리자 등록 토큰 + 설정 터널
 ```
 
-새 위자드가 포함된 runtime에서는 [설치 설정·서버 보정·계획 적용](docs/operators/setup-wizard.md)을 먼저 완료합니다. 첫 관리자와 인증 앱 등록을 마친 뒤 `https://127.0.0.1:19443`에서 콘솔을 엽니다. Gateway는 `https://127.0.0.1:20443`입니다. 자체서명 TLS를 사용하며, 이번 Preview는 loopback에만 열리는 로컬 데모 구성입니다.
+새 위자드가 포함된 runtime에서는 설치 설정·서버 보정·계획 적용을 먼저 완료합니다. 첫 관리자와 인증 앱 등록을 마친 뒤 `https://127.0.0.1:19443`에서 콘솔을 엽니다. Gateway는 `https://127.0.0.1:20443`입니다. 자체서명 TLS를 사용하며, 이번 Preview는 loopback에만 열리는 로컬 데모 구성입니다.
 
 ```sh
 ./wrctl status
@@ -74,7 +59,7 @@
 ./wrctl upgrade
 ```
 
-업그레이드는 서비스 중단을 수반하며 기존 볼륨·키·계정·Room 설정을 보존합니다. migration 실패 시 동일 업그레이드를 재시도합니다. 공개 Preview의 자동 rollback은 제공하지 않습니다. 현재 소스 후보는 검증된 콜드 백업과 v3/v4 → v5 명시적 이행을 추가했습니다. 버전 조건과 빈 새 설치 복원은 [복구·업그레이드](docs/operators/recovery-upgrade.md)를 따릅니다. macOS CLI는 서명·공증되지 않았습니다. [CLI 시작 안내](docs/releases/quick-start.md), [소스 빌드 및 로컬 Docker 안내](docs/local-docker.md)를 참고하세요.
+업그레이드는 서비스 중단을 수반하며 기존 볼륨·키·계정·Room 설정을 보존합니다. migration 실패 시 동일 업그레이드를 재시도합니다. 공개 Preview의 자동 rollback은 제공하지 않습니다. 현재 소스 후보는 검증된 콜드 백업과 v3/v4 → v5 명시적 이행을 추가했습니다. 버전 조건과 빈 새 설치 복원은 복구·업그레이드를 따릅니다. macOS CLI는 서명·공증되지 않았습니다. CLI 시작 안내, 소스 빌드 및 로컬 Docker 안내를 참고하세요.
 
 Dashboard에서는 **WAITING / READY / ADMITTED, 최근 60초 입장 배정, 원본 상태, Gateway HTTP 5xx 오류, HOLD/AUTO**를 확인하고 제어합니다. 오래되거나 누락된 관측을 정상 또는 0으로 표시하지 않습니다.
 
@@ -123,13 +108,7 @@ v1은 단일 리전 FIFO만 제공합니다. lottery·priority·weighted 정책�
 
 ## 문서
 
-- [Main PRD와 출시 gate](docs/main-prd.md) — 여기서 시작합니다. 영역별 세부는 `docs/sub-prd_0x.md`가 source of truth입니다.
-- [Beta 계획](docs/beta-plan.md)과 [개발 기록](docs/evidence/beta-development.md)
-- [Threat model](docs/security/threat-model.md)과 [failure matrix](docs/security/failure-matrix.md)
-- [아키텍처 결정 기록](docs/adr/)
-- [운영 가이드](docs/operators/) — lab, 설치 계획, 비용 추정, 시계 진단
-- [대기 화면 template 가이드](docs/design/calm.md)
-- [Evidence 번들](docs/evidence/) — PRD의 모든 PASS는 여기의 원본 로그를 가리킵니다. unit test 통과는 production 자격이 아닙니다.
+상세 PRD, 운영 가이드, 수용 테스트 증거는 비공개로 관리합니다.
 
 ## NudgeOn 제품군
 
