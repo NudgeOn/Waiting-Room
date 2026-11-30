@@ -1,0 +1,41 @@
+name: Preview pilot load check
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Published Preview to exercise'
+        required: true
+        default: v0.1.0-preview.2
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/preview-pilot.yml'
+      - 'test/release/pilot.mjs'
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.12.0'
+      - name: Measure the public installer with an isolated local origin and queue
+        env:
+          VERSION: ${{ inputs.version || 'v0.1.0-preview.2' }}
+          WR_PREVIEW_PILOT: '1'
+          WR_RELEASE_DIR: ${{ runner.temp }}/public-release
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*$ ]]
+          mkdir -p "$WR_RELEASE_DIR"
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$VERSION"
+          for asset in SHA256SUMS runtime-image.txt "wrctl_${VERSION}_linux_amd64.tar.gz"; do
+            curl --fail --silent --show-error --location --retry 4 --retry-all-errors "$base/$asset" -o "$WR_RELEASE_DIR/$asset"
+          done
+          export WR_RELEASE_IMAGE
+          WR_RELEASE_IMAGE="$(cat "$WR_RELEASE_DIR/runtime-image.txt")"
+          node test/release/install-smoke.mjs

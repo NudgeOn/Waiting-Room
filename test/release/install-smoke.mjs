@@ -69,8 +69,14 @@ try{
   console.log('PASS: real Control calibration and reviewed setup apply');
   const account=await request(19444,'/api/admin/v1/bootstrap','POST',{username:'release_smoke',password},{'X-WR-Auth':'1','X-Bootstrap-Token':token});assert.equal(account.status,200);assert.equal(account.json.state,'authenticated');csrf=account.json.csrfToken;
   const original=await request(19443,'/api/admin/v1/config/draft');assert.equal(original.status,200);
+  const runPilot=process.env.WR_PREVIEW_PILOT==='1';
   const room={...newRoom(),id:'release_smoke',name:'Release persistence check',hostname:'shop.example.test',origin:'https://origin.example.test',healthURL:'https://origin.example.test/health'};
+  if(runPilot)Object.assign(room,{active:true,hostname:'127.0.0.1',origin:'https://demo-origin:20445',healthURL:'https://demo-origin:20445/health'});
   const saved=await request(19443,'/api/admin/v1/config/draft','PUT',{...original.json,rooms:[room]},{'X-CSRF-Token':csrf,'If-Match':original.etag,'Idempotency-Key':crypto.randomUUID()});assert.equal(saved.status,200);await closeTunnel();
+  if(runPilot){
+    const {pilot}=await import('./pilot.mjs');
+    await pilot(request,csrf,saved.etag,room);
+  }
   run('stop');run('up');state();assert.deepEqual(secretDigests(),secrets);console.log('PASS: stop/up retains private installation identity and secrets');
   run('upgrade');const upgraded=state();assert.equal(upgraded.project,first.project);assert.equal(upgraded.image,image);assert.deepEqual(secretDigests(),secrets);
   const recorded=await request(19443,'/api/admin/v1/installation');assert.equal(recorded.status,200);assert.deepEqual(recorded.json.report,installationReport);
