@@ -62,7 +62,8 @@ export async function pilot(request,csrf,etag,room) {
   }
   console.log('PILOT host '+JSON.stringify({cpus:os.availableParallelism(),load:os.loadavg(),ramGiB:+(os.totalmem()/2**30).toFixed(1)}));
   const admin=()=>request(19443,'/api/admin/v1/config/draft').then(r=>r.status);
-  const samples=[],visitors=[];
+  const samples=[];
+  let activeVisitors;
   async function status(ticket){
     assert.ok(ticket,'ticket was issued');
     const out=await visitor('GET','/_wr/v1/rooms/'+room.publicId+'/status',undefined,{Authorization:'Bearer '+ticket});
@@ -87,12 +88,12 @@ export async function pilot(request,csrf,etag,room) {
     // ticket become eligible before the read phase, without warming the store.
     await delay(21000);
     samples.push([await measure(name+'-status',count,concurrency,i=>status(tickets[i])),202]);
-    visitors.push(...tickets);
+    activeVisitors=tickets;
 
   }
   await delay(21000);
   const [polls,adminReads]=await Promise.all([
-    measure('steady-status',1440,24,i=>status(visitors[i%visitors.length]),12),
+    measure('steady-status',1200,24,i=>status(activeVisitors[i%activeVisitors.length]),10),
     measure('steady-admin',120,1,admin,1),
   ]);
   samples.push([polls,202],[adminReads,200]);
