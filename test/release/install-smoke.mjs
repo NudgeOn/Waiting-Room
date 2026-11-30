@@ -25,7 +25,11 @@ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'wr-release-smoke-')),dir=path.j
 assert.equal(spawnSync('tar',['-xzf',path.join(release,archive),'-C',temp,'wrctl','runtime-image.txt']).status,0,'extract release CLI');
 assert.equal(spawnSync(bin,['--version'],{encoding:'utf8'}).stdout.trim(),'wrctl '+version);
 assert.equal(fs.readFileSync(path.join(temp,'runtime-image.txt'),'utf8').trim(),image);
-function run(command,...args){const result=spawnSync(bin,[command,...args,'--directory',dir],{cwd:temp,encoding:'utf8',timeout:360000,maxBuffer:1024*1024});assert.equal(result.status,0,`wrctl ${command} succeeds; diagnostic output suppressed to protect fixture credentials`);return result.stdout;}
+function run(command,...args){const result=spawnSync(bin,[command,...args,'--directory',dir],{cwd:temp,encoding:'utf8',timeout:360000,maxBuffer:1024*1024});if(result.status!==0){
+  const known=['all source installation containers must be stopped','cannot verify all seven source volumes','source volume ownership mismatch','source volume missing','invalid or incomplete private recovery archive','cold volume archive operation failed','backup destination must not already exist','cannot create private backup directory','runtime health checks failed'];
+  const reason=known.find(text=>result.stderr?.includes(text))??result.stderr?.match(/Docker exited with status \d+/)?.[0]??'unclassified';
+  throw Error(`wrctl ${command} failed (${reason})`);
+}return result.stdout;}
 function state(){const result=JSON.parse(run('status','--json'));assert.equal(result.phase,'ready');for(const service of ['postgres','valkey','control','gateway','coordinator','demo-origin']){const item=result.services.find(item=>item.service===service);assert.ok(item,service+' exists');assert.equal(item.state,'running');assert.equal(item.health,'healthy');}return result;}
 function secretDigests(){return fs.readdirSync(path.join(dir,'secrets')).sort().map(name=>crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,'secrets',name))).digest('hex'));}
 let cookie='',csrf='',setupToken='',tunnel;

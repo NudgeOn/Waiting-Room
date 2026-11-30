@@ -61,7 +61,8 @@ test('runtime retry, draft and missing rooms, and drain confirmation', async ({p
   await expect(page).toHaveURL(origin+'/dashboard/admissions');
   await expect(page.getByRole('heading',{name:'입장 운영',exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:'저장한 설정을 서비스에 적용'})).toHaveCount(0);
-  await page.goto(origin+'/rooms/sale/operations');
+  await page.getByRole('button',{name:/판매/}).click();
+  await expect(page).toHaveURL(origin+'/rooms/sale/operations');
   const drain = page.getByRole('button',{name:'남은 사람 입장 후 종료',exact:true});
   await expect(drain).toBeEnabled();
   await drain.click();
