@@ -18,7 +18,7 @@ export async function securityChecks({page,browser,password,mark,screens}){
  const initial=await page.evaluate(async()=>({users:await(await fetch('/api/admin/v1/users')).json(),policy:await(await fetch('/api/admin/v1/security/totp')).json()}));for(const user of initial.users.users)adminSchema('User',user);adminSchema('TOTPPolicy',initial.policy);
  const adminItem=page.locator('.user-list>li').filter({has:page.getByRole('heading',{name:'docker_test_admin',exact:true})});await expect(adminItem.getByRole('button',{name:'계정 삭제',exact:true})).toBeDisabled();
  const newPassword=crypto.randomBytes(32).toString('base64url');
- await page.getByLabel('새 사용자 ID',{exact:true}).fill('beta_operator');await page.getByLabel('새 사용자 비밀번호',{exact:true}).fill(newPassword);await page.getByLabel('새 사용자 역할',{exact:true}).selectOption('operator');await page.getByRole('button',{name:'계정 생성 준비',exact:true}).click();await confirm();
+ await page.getByLabel('새 사용자 ID',{exact:true}).fill('beta_operator');await page.getByLabel('새 사용자 비밀번호',{exact:true}).fill(newPassword);await page.getByLabel('새 사용자 역할',{exact:true}).selectOption('operator');await page.getByRole('button',{name:'계정 만들기',exact:true}).click();await confirm();
  const item=page.locator('.user-list>li').filter({has:page.getByRole('heading',{name:'beta_operator',exact:true})});await expect(item).toBeVisible();
  const operator=await browser.newContext({ignoreHTTPSErrors:true});
  try{
@@ -49,7 +49,7 @@ export async function securityChecks({page,browser,password,mark,screens}){
   await page.setViewportSize({width:1586,height:992});await page.screenshot({path:path.join(screens,'security-desktop-on.png'),fullPage:true});
   console.log('CHECK: wait for a fresh TOTP before disabling policy');await nextCounter(enabledCounter);await page.getByRole('button',{name:'TOTP OFF로 변경',exact:true}).click();await confirm(otp(key));await expect(page.getByRole('button',{name:'TOTP ON으로 변경',exact:true})).toBeVisible();mark('ON to OFF requires fresh password plus non-replayed TOTP and rotates session again');
  }finally{await oldSession.close();}
- await page.getByRole('button',{name:'대기열 목록으로',exact:true}).click();await page.getByRole('button',{name:'실시간 운영',exact:true}).click();await page.getByRole('button',{name:/Docker 재시작 검증/}).click();await page.getByRole('button',{name:'보호 바로 끄기',exact:true}).click();await confirm();
+ await page.getByRole('button',{name:'대시보드로',exact:true}).click();await page.getByRole('navigation',{name:'운영 시작 순서'}).getByRole('link',{name:/서비스에 적용/}).click();await page.getByRole('button',{name:/Docker 재시작 검증/}).click();await page.getByRole('button',{name:'보호 바로 끄기',exact:true}).click();await confirm();
  await expect.poll(async()=>page.evaluate(async()=>{const d=await(await fetch('/api/admin/v1/config/delivery')).json();return {state:d.state,mode:d.runtimes[0].runtime.mode};}),{timeout:25000}).toEqual({state:'applied',mode:'OFF'});
  assert.deepEqual(errors,[]);mark('action-bound instant OFF reaches both runtime roles; no browser JavaScript errors');
 }

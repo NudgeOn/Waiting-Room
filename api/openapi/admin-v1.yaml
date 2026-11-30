@@ -268,7 +268,7 @@
             }
           }
         },
-        "description": "Local direct TLS adapter: pinned Host and exact Origin, X-WR-Auth: 1, application/json, 4096-byte body cap. No Cookie or X-CSRF-Token; log out before authentication. No CORS or proxy trust. Production listener and UI remain pending. Separate bootstrap handler only; literal loopback HTTPS origin, loopback local socket and peer required. X-Bootstrap-Token only, no Authorization. Operator token issuance is not an HTTP API. DB TOTP policy is authoritative. Persistent installations require completed setup apply before bootstrap; the setup wizard records the selected policy and calibrated password parameters."
+        "description": "Local direct TLS adapter: pinned Host and exact Origin, X-WR-Auth: 1, application/json, 4096-byte body cap. Rejects the admin session cookie (__Host-wrs) and X-CSRF-Token. Unrelated cookies are ignored. No CORS or proxy trust. Production listener and UI remain pending. Separate bootstrap handler only; literal loopback HTTPS origin, loopback local socket and peer required. X-Bootstrap-Token only, no Authorization. Operator token issuance is not an HTTP API. DB TOTP policy is authoritative. Persistent installations require completed setup apply before bootstrap; the setup wizard records the selected policy and calibrated password parameters."
       }
     },
     "/auth/login": {
@@ -7880,7 +7880,7 @@
         ],
         "operationId": "setupInspect",
         "summary": "Local installation inspect",
-        "description": "Only on the unpublished loopback setup listener. Literal loopback peer and listener, TLS, exact Origin, X-WR-Auth and a live bootstrap token are required. No cookies, Authorization, CORS or proxy trust. 16 KiB exact JSON limit. Calibration runs in the Control process; apply compares reviewed digests and commits configuration, initial policy, immutable password parameters, report and audit atomically before bootstrap. Identical apply retries return the saved report. First-admin completion permanently disables provisioning. Local Compose only; no production/HA/10K qualification.",
+        "description": "Only on the unpublished loopback setup listener. Literal loopback peer and listener, TLS, exact Origin, X-WR-Auth and a live bootstrap token are required. Rejects the admin session cookie (__Host-wrs) and Authorization. Unrelated cookies are ignored. No CORS or proxy trust. 16 KiB exact JSON limit. Calibration runs in the Control process; apply compares reviewed digests and commits configuration, initial policy, immutable password parameters, report and audit atomically before bootstrap. Identical apply retries return the saved report. First-admin completion permanently disables provisioning. Local Compose only; no production/HA/10K qualification.",
         "security": [
           {
             "bootstrapToken": []
@@ -8116,7 +8116,7 @@
         ],
         "operationId": "setupCalibrate",
         "summary": "Local installation calibrate",
-        "description": "Only on the unpublished loopback setup listener. Literal loopback peer and listener, TLS, exact Origin, X-WR-Auth and a live bootstrap token are required. No cookies, Authorization, CORS or proxy trust. 16 KiB exact JSON limit. Calibration runs in the Control process; apply compares reviewed digests and commits configuration, initial policy, immutable password parameters, report and audit atomically before bootstrap. Identical apply retries return the saved report. First-admin completion permanently disables provisioning. Local Compose only; no production/HA/10K qualification.",
+        "description": "Only on the unpublished loopback setup listener. Literal loopback peer and listener, TLS, exact Origin, X-WR-Auth and a live bootstrap token are required. Rejects the admin session cookie (__Host-wrs) and Authorization. Unrelated cookies are ignored. No CORS or proxy trust. 16 KiB exact JSON limit. Calibration runs in the Control process; apply compares reviewed digests and commits configuration, initial policy, immutable password parameters, report and audit atomically before bootstrap. Identical apply retries return the saved report. First-admin completion permanently disables provisioning. Local Compose only; no production/HA/10K qualification.",
         "security": [
           {
             "bootstrapToken": []
@@ -8352,7 +8352,7 @@
         ],
         "operationId": "setupPlan",
         "summary": "Local installation plan",
-        "description": "Only on the unpublished loopback setup listener. Literal loopback peer and listener, TLS, exact Origin, X-WR-Auth and a live bootstrap token are required. No cookies, Authorization, CORS or proxy trust. 16 KiB exact JSON limit. Calibration runs in the Control process; apply compares reviewed digests and commits configuration, initial policy, immutable password parameters, report and audit atomically before bootstrap. Identical apply retries return the saved report. First-admin completion permanently disables provisioning. Local Compose only; no production/HA/10K qualification.",
+        "description": "Only on the unpublished loopback setup listener. Literal loopback peer and listener, TLS, exact Origin, X-WR-Auth and a live bootstrap token are required. Rejects the admin session cookie (__Host-wrs) and Authorization. Unrelated cookies are ignored. No CORS or proxy trust. 16 KiB exact JSON limit. Calibration runs in the Control process; apply compares reviewed digests and commits configuration, initial policy, immutable password parameters, report and audit atomically before bootstrap. Identical apply retries return the saved report. First-admin completion permanently disables provisioning. Local Compose only; no production/HA/10K qualification.",
         "security": [
           {
             "bootstrapToken": []
@@ -8588,7 +8588,7 @@
         ],
         "operationId": "setupApply",
         "summary": "Local installation apply",
-        "description": "Only on the unpublished loopback setup listener. Literal loopback peer and listener, TLS, exact Origin, X-WR-Auth and a live bootstrap token are required. No cookies, Authorization, CORS or proxy trust. 16 KiB exact JSON limit. Calibration runs in the Control process; apply compares reviewed digests and commits configuration, initial policy, immutable password parameters, report and audit atomically before bootstrap. Identical apply retries return the saved report. First-admin completion permanently disables provisioning. Local Compose only; no production/HA/10K qualification.",
+        "description": "Only on the unpublished loopback setup listener. Literal loopback peer and listener, TLS, exact Origin, X-WR-Auth and a live bootstrap token are required. Rejects the admin session cookie (__Host-wrs) and Authorization. Unrelated cookies are ignored. No CORS or proxy trust. 16 KiB exact JSON limit. Calibration runs in the Control process; apply compares reviewed digests and commits configuration, initial policy, immutable password parameters, report and audit atomically before bootstrap. Identical apply retries return the saved report. First-admin completion permanently disables provisioning. Local Compose only; no production/HA/10K qualification.",
         "security": [
           {
             "bootstrapToken": []

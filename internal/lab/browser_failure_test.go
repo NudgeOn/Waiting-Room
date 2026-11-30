@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -55,6 +56,34 @@ func TestBrowserNavigationTransportFailure(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+func TestOriginFailureDistinguishesNavigationFromAPI(t *testing.T) {
+	upstream, err := url.Parse("http://127.0.0.1:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gateway, err := newBrowserGateway(upstream.String(), "fixture", nil, failedBrowserTransport{}, "calm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := gatewayHandler(upstream, upstream, "fixture", nil, failedBrowserTransport{}, failedBrowserTransport{}, gateway, true, nil, "OFF")
+	for _, accept := range []string{"text/html", "application/json"} {
+		req := httptest.NewRequest("GET", "http://127.0.0.1:18080/shop", nil)
+		req.Header.Set("Accept", accept)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != 503 {
+			t.Fatalf("expected origin failure, got %d", w.Code)
+		}
+		if accept == "text/html" {
+			if !strings.Contains(w.Body.String(), "서비스에 연결할 수 없어요") || strings.Contains(w.Body.String(), "잠시 입장을 멈췄어요") {
+				t.Error("origin failure shown as paused admission")
+			}
+		} else if !strings.Contains(w.Header().Get("Content-Type"), "json") || !strings.Contains(w.Body.String(), "QUEUE_UNAVAILABLE") {
+			t.Error("API error contract changed")
 		}
 	}
 }

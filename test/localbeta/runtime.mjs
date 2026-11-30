@@ -24,7 +24,7 @@ export async function runtimeChecks({page,browser,mark,screens,docker}){
  await expect(page).toHaveURL('https://127.0.0.1:19443/rooms/docker_sale/operations');
  await page.reload();await expect(page.getByRole('button',{name:'입장 시작',exact:true})).toBeEnabled();
  await page.getByRole('navigation',{name:'대기열 화면'}).getByRole('link',{name:'연결 확인',exact:true}).click();await expect(page.getByRole('heading',{name:'서비스 적용과 연결 확인',exact:true})).toBeVisible();
- await expect(page.getByRole('region',{name:'트래픽 테스트',exact:true}).getByRole('button',{name:'Quick 20 실행',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'샘플 환경에서 트래픽 테스트'})).toBeVisible();
  await routeChecks({page,mark,screens});
  await page.goBack();await expect(page.getByRole('button',{name:'입장 시작',exact:true})).toBeEnabled();
  mark('Room operations direct URL survives reload and history; verification tab reports live state without claiming unimplemented traffic tests');

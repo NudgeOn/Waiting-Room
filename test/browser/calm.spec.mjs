@@ -192,7 +192,7 @@ test('approximate position and wait range update, localize, and clear after fail
   await expect(page.locator('#estimate')).toHaveText('예상 대기시간: 약 2~4분');
   await page.getByRole('combobox').selectOption('en');await expect(page.locator('#estimate')).toHaveText('Estimated wait: about 2–4 min');
   payload={...payload,usersAhead:9,admissionPaused:true,estimatedWaitSeconds:null};
-  await expect(page.locator('#position-value')).toHaveText('About #10',{timeout:10000});await expect(page.locator('#estimate')).toContainText('Admissions are paused');
+  await expect(page.locator('#position-value')).toHaveText('About #10',{timeout:10000});await expect(page.locator('#estimate')).toContainText('Admissions are paused');await expect(page.locator('#status')).toHaveText('Admissions paused');
   failed=true;await expect(page.locator('body')).toHaveAttribute('data-state','unavailable',{timeout:10000});await expect(page.locator('#queue-position')).toBeHidden();await expect(page.locator('#estimate')).not.toContainText('2–4');
   failed=false;payload={state:'queued',usersAhead:null,estimatedWaitSeconds:null,pollAfterMs:3000};await page.getByRole('button',{name:'Check again'}).click();
   await expect(page.locator('#position-value')).toHaveText('Checking…');await expect(page.locator('#estimate')).toContainText('calculating');

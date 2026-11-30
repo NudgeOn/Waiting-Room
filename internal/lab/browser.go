@@ -19,7 +19,6 @@ import (
 	"net/netip"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
 	"waiting-room/internal/admission"
@@ -144,7 +143,7 @@ func browserHost(r *http.Request) bool {
 	return err == nil && portErr == nil && n > 0 && n <= 65535 && ip != nil && ip.IsLoopback()
 }
 func navigation(r *http.Request) bool {
-	return (r.Method == "GET" || r.Method == "HEAD") && (r.Header.Get("Sec-Fetch-Dest") == "document" || strings.Contains(r.Header.Get("Accept"), "text/html"))
+	return waiting.IsNavigation(r)
 }
 func uniqueCookie(r *http.Request, name string) (string, error) {
 	value, count := "", 0

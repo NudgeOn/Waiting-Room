@@ -23,6 +23,7 @@ for(const totp of [false,true])test(`setup wizard real calibration, apply and ${
   try{
     expect((await context.request.post(setup+'/api/admin/v1/bootstrap',{headers,data:{username:'wizard_admin',password}})).status()).toBe(412);
     expect((await context.request.post(origin+'/api/admin/v1/setup/inspect',{headers:{...headers,Origin:origin},data:{}})).status()).toBe(404);
+    await context.addCookies([{name:'hc_locale',value:'ko',url:origin}]);
     await page.goto(setup+'/setup#installToken='+server.token);await expect(page.getByLabel('설치 토큰',{exact:true})).toHaveValue(server.token);await expect(page).toHaveURL(setup+'/setup');await expect(page).toHaveTitle('설치 위자드 · NudgeOn Waiting Room');await expect(page.getByRole('heading',{name:'설치 위자드',exact:true})).toBeVisible();await accessibility(page);
     await page.getByLabel('설치 토큰',{exact:true}).fill(server.token);await page.getByRole('button',{name:'설치 확인',exact:true}).click();
     await expect(page.getByRole('heading',{name:'설치 설정을 준비하세요'})).toBeVisible();await accessibility(page);

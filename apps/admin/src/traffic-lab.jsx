@@ -30,8 +30,8 @@ export default function TrafficLab({csrf,session,embedded=false}){
   <p className="tl-explainer">전용 샘플 상점에서 실행합니다. 현재 대기열의 설정·유량과 고객 원본에는 시험 요청을 보내지 않습니다. 10K·100K 처리 성능 인증은 별도입니다.</p>
   {!canRead?<p role="alert">시험 결과 조회 권한이 없습니다.</p>:<>
    {error?<div className="error" role="alert">{error}<button type="button" className="text-button" onClick={()=>setRefresh(n=>n+1)}>상태 다시 확인</button></div>:null}
-   {notice?<p role="status" className="tl-notice">{notice}</p>:null}
-   <div className="tl-presets">{[['quick-20','20명 · 브라우저 + 앱','방문자별 순서와 대기·입장 결과를 확인합니다.'],['smoke-1k','1,000명 · 앱 HTTP','동시 요청과 중복 재시도에서 FIFO·입장 한도를 확인합니다.']].map(([preset,subtitle,description])=><article key={preset}><span className="tl-count">{subtitle}</span><h3>{presetLabel(preset)}</h3><p>{description}</p><button type="button" className="primary" disabled={!loaded||!canRun||busy||Boolean(running)} onClick={()=>command(preset)}>{presetLabel(preset)} 실행</button></article>)}</div>
+   {notice&&running?<p role="status" className="tl-notice">{notice}</p>:null}
+   <div className="tl-presets">{[['quick-20','20명 · 브라우저 + 앱','방문자별 순서와 대기·입장 결과를 확인합니다.'],['smoke-1k','1,000명 · 앱 HTTP','동시 요청과 재시도에서도 입장 순서와 인원 한도가 유지되는지 확인합니다.']].map(([preset,subtitle,description])=><article key={preset}><span className="tl-count">{subtitle}</span><h3>{presetLabel(preset)}</h3><p>{description}</p><button type="button" className="primary" disabled={!loaded||!canRun||busy||Boolean(running)} onClick={()=>command(preset)}>{presetLabel(preset)} 실행</button></article>)}</div>
    {!canRun?<p className="control-help">Admin·Operator가 로그인한 탭에서 실행할 수 있습니다. 현재 계정에서는 저장된 결과를 확인하세요.</p>:null}
    {running?<p className="tl-running" role="status">{presetLabel(running.preset)} · {labStates[running.state]}. 한 번에 하나의 시험을 실행합니다.</p>:null}
    {!loaded&&!error?<p role="status">최근 실행 결과를 불러오는 중…</p>:null}

@@ -45,10 +45,11 @@ function pathListError(value,required){
 
 export function validateRoomWizard(values,{profile='standard-10k',rooms=[]}={}){
   const errors={};
+  if(!values.targetURL&&!values.origin)errors.targetURL='보호할 페이지 주소를 입력하거나 아래에 실제 서비스 주소를 직접 입력하세요.';
   if(values.targetURL&&!pageConnection(values.targetURL))errors.targetURL='HTTPS 페이지 주소를 입력하세요. 계정·쿼리·#·인코딩된 경로는 제외하세요. 예: https://shop.example.com/sale';
   if(!/^[a-z][a-z0-9_-]{0,63}$/.test(values.id))errors.id='영문 소문자로 시작하고 소문자·숫자·-·_만 사용하세요. 최대 64자입니다.';
   else if(rooms.some(room=>room.id===values.id))errors.id='이미 사용 중인 대기열 ID입니다. 다른 ID를 입력하세요.';
-  else if(rooms.length>=100)errors.id='한 설치에는 최대 100개의 Room을 저장할 수 있습니다. 기존 Room을 관리 화면에서 확인하세요.';
+  else if(rooms.length>=100)errors.id='한 설치에는 대기열을 최대 100개까지 저장할 수 있습니다. 기존 대기열을 관리 화면에서 확인하세요.';
   if(!values.name.trim()||!plain(values.name,120))errors.name='표시 이름을 1~120자로 입력하세요. HTML 기호와 제어 문자는 사용할 수 없습니다.';
   if(!validRoomHostname(values.hostname))errors.hostname='https://와 경로 없이 소문자 호스트만 입력하세요. 예: shop.example.com';
   const origin=httpsAddress(values.origin),health=httpsAddress(values.healthURL);
@@ -59,7 +60,7 @@ export function validateRoomWizard(values,{profile='standard-10k',rooms=[]}={}){
   for(const [field,required] of [['protect',true],['exclude',false]]){const error=pathListError(values[field],required);if(error)errors[field]=error;}
   const bounds=roomProfileBounds(profile);
   for(const [field,label,min,max] of [['leases','동시에 유지할 입장권 수',1,bounds.leases],['rate','1분당 입장 허용 인원',1,bounds.rate],['ttl','입장권 유효 시간',60,3600]]){
-    if(!/^\d+$/.test(values[field])||!Number.isSafeInteger(Number(values[field]))||Number(values[field])<min||Number(values[field])>max)errors[field]=`${label}는 ${min.toLocaleString('ko-KR')}~${max.toLocaleString('ko-KR')} 사이의 정수로 입력하세요.`;
+    if(!/^\d+$/.test(values[field])||!Number.isSafeInteger(Number(values[field]))||Number(values[field])<min||Number(values[field])>max)errors[field]=`${label} 값은 ${min.toLocaleString('ko-KR')}~${max.toLocaleString('ko-KR')} 사이의 정수로 입력하세요.`;
   }
   if(!WAITING_TEMPLATES.some(item=>item.id===values.templateId))errors.templateId='기본 제공 템플릿을 선택하세요.';
   if(!['ko','en'].includes(values.locale))errors.locale='한국어 또는 English를 선택하세요.';
@@ -79,8 +80,8 @@ export function previewRoomRoute(path,values){
   if(!validRoomPath(path))return {kind:'invalid',label:'유효한 경로를 입력하세요',description:'도메인을 제외하고 /로 시작하는 경로를 입력하세요.'};
   if(prefixMatches('/_wr',path)||prefixMatches('/api/admin',path))return {kind:'reserved',label:'시스템 전용 경로',description:'방문자 보호 경로로 사용할 수 없습니다.'};
   if(prefixLines(values.exclude).some(prefix=>validRoomPath(prefix)&&prefixMatches(prefix,path)))return {kind:'excluded',label:'대기 없이 통과',description:'제외 경로가 보호 경로보다 우선합니다.'};
-  if(prefixLines(values.protect).some(prefix=>validRoomPath(prefix)&&prefixMatches(prefix,path)))return {kind:'protected',label:'대기열 보호 대상',description:'이 Room이 배포되어 보호 모드일 때 대기열을 적용합니다.'};
-  return {kind:'outside',label:'이 Room의 보호 범위 밖',description:'현재 입력한 보호 경로와 일치하지 않습니다.'};
+  if(prefixLines(values.protect).some(prefix=>validRoomPath(prefix)&&prefixMatches(prefix,path)))return {kind:'protected',label:'대기열 보호 대상',description:'이 대기열이 배포되어 보호 모드일 때 대기열을 적용합니다.'};
+  return {kind:'outside',label:'이 대기열의 보호 범위 밖',description:'현재 입력한 보호 경로와 일치하지 않습니다.'};
 }
 
 // Translate the page into the existing proxy contract; no DNS changes or URL probes.

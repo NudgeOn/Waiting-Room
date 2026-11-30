@@ -281,7 +281,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// public visitor cookies to Control when both use one hostname on different
 	// ports. Ignore those cookies; never authenticate with or delete them here.
 	// First-admin bootstrap retains its separate cookie-free setup boundary.
-	if hasAdminSessionCookie(r) || (h.bootstrapOnly && len(r.Header.Values("Cookie")) != 0) || len(r.Header.Values("X-CSRF-Token")) != 0 {
+	if hasAdminSessionCookie(r) || len(r.Header.Values("X-CSRF-Token")) != 0 {
 		problem(w, 401, "UNAUTHENTICATED")
 		return
 	}

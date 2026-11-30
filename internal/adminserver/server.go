@@ -269,6 +269,14 @@ func Serve(ctx context.Context, listener net.Listener, cert tls.Certificate, han
 // API boundary failures share the same redacted Problem contract as handlers.
 func boundaryError(w http.ResponseWriter, r *http.Request, status int, code string) {
 	if !strings.HasPrefix(r.URL.Path, "/api/") {
+		if status == http.StatusNotFound && (r.Method == "GET" || r.Method == "HEAD") && (r.Header.Get("Sec-Fetch-Dest") == "document" || strings.Contains(r.Header.Get("Accept"), "text/html")) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(status)
+			if r.Method == "GET" {
+				_, _ = w.Write([]byte(`<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>화면을 찾을 수 없습니다 · Waiting Room</title><main><h1>화면을 찾을 수 없습니다</h1><p>주소를 확인하거나 관리자 콘솔에서 다시 선택해 주세요.</p><a href="/">관리자 콘솔로 돌아가기</a></main></html>`))
+			}
+			return
+		}
 		http.Error(w, http.StatusText(status), status)
 		return
 	}

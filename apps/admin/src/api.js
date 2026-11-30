@@ -12,7 +12,11 @@ export async function api(path,{body,proof,installToken,csrf,key,method='POST'}=
   if(csrf)headers['X-CSRF-Token']=csrf;
   if(key)headers['Idempotency-Key']=key;
   let res;try{res=await fetch('/api/admin/v1'+path,{method,headers,credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000),body:body===undefined?undefined:JSON.stringify(body)});}catch{throw new APIError(503);}
-  if(!res.ok)throw new APIError(res.status);
+  if(!res.ok){
+    const error=new APIError(res.status);
+    if(res.status===401&&installToken)error.message='설치 토큰과 관리자 로그인 상태를 확인하세요. wrctl setup을 다시 실행해 유효한 토큰으로 시도할 수 있습니다.';
+    throw error;
+  }
   return res.json();
 }
 // Only the session-bound anti-CSRF proof is persisted per tab, never credentials.

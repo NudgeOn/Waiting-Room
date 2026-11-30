@@ -91,6 +91,7 @@ try{
   page.on('console',message=>{if(['error','warning'].includes(message.type()))errors.push(message.type());});
   await page.goto('https://127.0.0.1:29443/rooms/setup_room/verification');
   await expect(page.getByRole('heading',{name:'연결 확인',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'샘플 환경에서 트래픽 테스트'}).click();
   const lab=page.getByRole('region',{name:'트래픽 테스트',exact:true});
   await expect(lab.getByRole('button',{name:'Quick 20 실행',exact:true})).toBeEnabled();
   await lab.getByRole('button',{name:'Quick 20 실행',exact:true}).click();

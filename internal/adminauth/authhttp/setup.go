@@ -59,7 +59,7 @@ func (h *SetupHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		problem(w, 403, "FORBIDDEN")
 		return
 	}
-	if len(r.Header.Values("Cookie")) != 0 || len(r.Header.Values("Authorization")) != 0 || len(r.Header.Values("X-CSRF-Token")) != 0 || len(r.Header.Values("X-Bootstrap-Token")) != 1 || !opaque(r.Header.Get("X-Bootstrap-Token")) {
+	if hasAdminSessionCookie(r) || len(r.Header.Values("Authorization")) != 0 || len(r.Header.Values("X-CSRF-Token")) != 0 || len(r.Header.Values("X-Bootstrap-Token")) != 1 || !opaque(r.Header.Get("X-Bootstrap-Token")) {
 		problem(w, 401, "UNAUTHENTICATED")
 		return
 	}

@@ -36,7 +36,10 @@
       if (node.textContent !== value) node.textContent = value;
     }
     const status = document.querySelector('#status');
-    if (status.textContent !== values[3]) status.textContent = values[3];
+    const statusText = state==='queued'&&progress?.admissionPaused
+      ? (language.value==='en'?'Admissions paused':'입장 일시정지')
+      : values[3];
+    if (status.textContent !== statusText) status.textContent = statusText;
     const en=language.value==='en';
     const queued=state==='queued';
     const position=document.querySelector('#queue-position');

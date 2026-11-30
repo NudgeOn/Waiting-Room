@@ -21,7 +21,7 @@ export default function ReauthDialog({request,csrf,requireTOTP,onComplete,onCanc
     try{
       if(!proof.current)proof.current=await reauthenticate(request,csrf,String(fields.get('password')),String(fields.get('totp')??''));
       const result=await executeAction(request,csrf,proof.current);proof.current=null;await onComplete(result);
-    }catch(e){setError(e.message);if(e.status===503&&proof.current){setRetry(true);}else{proof.current=null;setRetry(false);}}
+    }catch(e){setError(e.status===401&&!proof.current?'현재 비밀번호'+(requireTOTP?'와 인증 코드':'')+'를 확인해 주세요. 세션이 만료됐다면 다시 로그인하세요.':e.message);if(e.status===503&&proof.current){setRetry(true);}else{proof.current=null;setRetry(false);}}
     finally{locked.current=false;setBusy(false);}
   }
   return <dialog ref={dialog} className="reauth-dialog" tabIndex={-1} onKeyDown={keepFocus} aria-labelledby="reauth-title" onCancel={event=>{event.preventDefault();if(!locked.current)onCancel();}}>

@@ -257,7 +257,13 @@ func (n *Node) apply(ctx context.Context, s configtrust.Snapshot) error {
 						p.Out.AddCookie(c)
 					}
 				}
-			}, ErrorHandler: func(w http.ResponseWriter, r *http.Request, e error) { unavailable(w) }}
+			}, ErrorHandler: func(w http.ResponseWriter, r *http.Request, _ error) {
+				if waiting.IsNavigation(r) {
+					waiting.Problem(w, r, http.StatusServiceUnavailable, "ORIGIN_UNAVAILABLE")
+					return
+				}
+				unavailable(w)
+			}}
 		}
 		next[room.PublicID] = r
 	}
@@ -532,6 +538,14 @@ func (n *Node) promote(ctx context.Context) {
 		cancel()
 	}
 }
+func gatewayNotFound(w http.ResponseWriter, r *http.Request) {
+	if waiting.IsNavigation(r) && !strings.HasPrefix(r.URL.Path, "/_wr/") {
+		waiting.Problem(w, r, http.StatusNotFound, "NOT_FOUND")
+		return
+	}
+	publicProblem(w, http.StatusNotFound, "NOT_FOUND")
+}
+
 func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/internal/v1/traffic-lab" {
 		serveTraffic(n.traffic, w, r)
@@ -540,7 +554,7 @@ func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	n.mu.RLock()
 	defer n.mu.RUnlock()
 	if !n.validLocked() {
-		if (r.Method == "GET" || r.Method == "HEAD") && (r.Header.Get("Sec-Fetch-Dest") == "document" || strings.Contains(r.Header.Get("Accept"), "text/html")) {
+		if waiting.IsNavigation(r) {
 			waiting.Problem(w, r, 503, "CONFIG_UNAVAILABLE")
 			return
 		}
@@ -635,7 +649,7 @@ func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			for _, room := range n.rooms {
 				if room.room.Hostname == host {
 					if origin != "" && origin != room.room.Origin {
-						publicProblem(w, 404, "NOT_FOUND")
+						gatewayNotFound(w, r)
 						return
 					}
 					origin = room.room.Origin
@@ -649,7 +663,7 @@ func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if selected == nil || selected.room.Hostname != host {
-		publicProblem(w, 404, "NOT_FOUND")
+		gatewayNotFound(w, r)
 		return
 	}
 	serveMeasuredRoom(w, r, selected.handler, selected.httpErrors)

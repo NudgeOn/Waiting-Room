@@ -181,7 +181,13 @@ func gatewayHandler(c, o *url.URL, service string, public ed25519.PublicKey, coo
 		p.Out.Header.Set("X-WR-Source", browser.sourceFingerprint(p.In))
 	}}
 	cp.ModifyResponse = func(r *http.Response) error { r.Header.Del(absoluteHeader); return nil }
-	op := &httputil.ReverseProxy{Transport: originTransport, ErrorHandler: errorHandler, Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(o); strip(p.Out.Header); stripCookies(p.Out) }}
+	op := &httputil.ReverseProxy{Transport: originTransport, ErrorHandler: func(w http.ResponseWriter, r *http.Request, e error) {
+		if navigation(r) {
+			waiting.Problem(w, r, http.StatusServiceUnavailable, "ORIGIN_UNAVAILABLE")
+			return
+		}
+		errorHandler(w, r, e)
+	}, Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(o); strip(p.Out.Header); stripCookies(p.Out) }}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/livez" && r.Method == "GET" {
 			w.WriteHeader(204)

@@ -107,7 +107,7 @@ export async function operationsChecks({request,password,cookie,csrf,screens}){
       if(!lost){lost=true;assert.equal(response.status(),201);await route.abort('failed');}else await route.fulfill({response});
      });
      await page.getByLabel('새 사용자 ID',{exact:true}).fill('ui_response_loss');await page.getByLabel('새 사용자 비밀번호',{exact:true}).fill(crypto.randomBytes(32).toString('base64url'));
-     await page.getByRole('button',{name:'계정 생성 준비',exact:true}).click();await page.getByRole('dialog').getByLabel('현재 비밀번호').fill(password);await page.getByRole('button',{name:'확인하고 실행',exact:true}).click();
+     await page.getByRole('button',{name:'계정 만들기',exact:true}).click();await page.getByRole('dialog').getByLabel('현재 비밀번호').fill(password);await page.getByRole('button',{name:'확인하고 실행',exact:true}).click();
      const retry=page.getByRole('button',{name:'같은 명령 다시 확인',exact:true});await expect(retry).toBeFocused({timeout:30000});await page.keyboard.press('Enter');await expect(page.getByRole('dialog')).not.toBeVisible({timeout:30000});
      assert.equal(sent.length,2);assert.equal(sent[0].key,sent[1].key);assert.equal(sent[1].replay,'true');await expect(page.locator('.user-list h4').filter({hasText:'ui_response_loss'})).toHaveCount(1);
      const audit=await call('/audit-events');assert.equal(audit.body.items.filter(x=>x.action==='users.write'&&x.targetId==='ui_response_loss').length,1);
