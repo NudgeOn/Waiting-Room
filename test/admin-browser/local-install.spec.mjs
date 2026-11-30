@@ -13,7 +13,10 @@ for(const existing of [false,true])test(`local installer ${existing?'existing pa
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(18771,'127.0.0.1',resolve);});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(['error','warning'].includes(m.type())&&!/404/.test(m.text()))errors.push(m.text());});
   try{
-    await page.goto(origin+'/install#token='+token);await expect(page.getByRole('heading',{name:'Waiting Room 설치'})).toBeVisible();await expect(page).toHaveTitle('NudgeOn Waiting Room · 관리자 콘솔');expect(new URL(page.url()).hash).toBe('');
+    await page.goto(origin+'/install#token='+token);
+    await expect(page.getByRole('heading',{name:'Waiting Room 설치'})).toBeVisible();
+    await expect(page).toHaveTitle('NudgeOn Waiting Room · 관리자 콘솔');
+    await expect(page).toHaveURL(origin+'/install');
     const download=page.waitForEvent('download');let password;
     if(existing){await page.getByRole('button',{name:'현재 PG 비밀번호 다운로드',exact:true}).click();password=currentPassword;}
     else{
