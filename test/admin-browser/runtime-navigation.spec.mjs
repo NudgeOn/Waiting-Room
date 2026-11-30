@@ -47,6 +47,7 @@ test('runtime retry, draft and missing rooms, and drain confirmation', async ({p
   failDraft = false;
   await page.getByRole('button',{name:'다시 불러오기'}).click();
   await expect(page.getByRole('heading',{name:'저장한 설정을 서비스에 적용'})).toBeVisible();
+  await expect(page.getByText('현재 적용된 설정 확인 완료',{exact:true})).toBeVisible();
   await page.goto(origin+'/rooms/sale/schedule');
   await expect(page.getByRole('heading',{name:'아직 적용하지 않은 대기열입니다.'})).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
