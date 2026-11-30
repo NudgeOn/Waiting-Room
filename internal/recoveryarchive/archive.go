@@ -40,12 +40,35 @@ func privateDir(dir string) error {
 	}
 	return nil
 }
+
+// The archive helper runs as root to read database volumes. The operator who
+// owns the private backup directory must be able to verify the resulting files.
+func newBackupFile(dir, name string) (*os.File, error) {
+	info, err := os.Lstat(dir)
+	if err != nil || !info.IsDir() || info.Mode().Perm()&0077 != 0 {
+		return nil, ErrArchive
+	}
+	owner := int(info.Sys().(*syscall.Stat_t).Uid)
+	f, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return nil, err
+	}
+	if owner != os.Geteuid() {
+		if err := f.Chown(owner, -1); err != nil {
+			f.Close()
+			os.Remove(f.Name())
+			return nil, err
+		}
+	}
+	return f, nil
+}
+
 func Create(ctx context.Context, root, dest string) (Manifest, error) {
 	var m Manifest
 	if privateDir(dest) != nil {
 		return m, ErrArchive
 	}
-	f, e := os.OpenFile(filepath.Join(dest, "volumes.tar"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	f, e := newBackupFile(dest, "volumes.tar")
 	if e != nil {
 		return m, ErrArchive
 	}
@@ -130,7 +153,7 @@ func Create(ctx context.Context, root, dest string) (Manifest, error) {
 	}
 	m = Manifest{1, hex.EncodeToString(h.Sum(nil)), stat.Size(), entries}
 	b, _ := json.Marshal(m)
-	mf, e := os.OpenFile(filepath.Join(dest, "volumes.json"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	mf, e := newBackupFile(dest, "volumes.json")
 	if e != nil {
 		return m, ErrArchive
 	}

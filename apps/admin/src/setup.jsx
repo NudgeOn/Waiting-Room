@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import React,{useEffect,useRef,useState} from 'react';
-import {api,USER_PATTERN} from './api.js';
+import AccountFields from './account-fields.jsx';
+import {api} from './api.js';
 import {Field,Submit} from './forms.jsx';
 import {downloadSetupReport,importSetupInput} from './setup.js';
 import './setup.css';
@@ -47,8 +48,28 @@ export default function SetupWizard({busy,perform,accept}){
       <label className="check"><input type="checkbox" checked={approved} disabled={busy} onChange={e=>setApproved(e.target.checked)}/>위 설정을 이 로컬 설치에 적용합니다.</label>
       <div className="setup-actions"><button className="secondary" disabled={busy} onClick={()=>{setStep(1);setReview(null);setApproved(false);}}>설정 수정</button><button className="primary" disabled={busy||!approved} onClick={apply}>{busy?'설정 저장 중…':'설정 적용'}</button></div>
     </>:null}
-    {step===4&&report?<><div className="setup-result" role="status"><strong>설정 적용 완료</strong><p>리전 {report.plan.input.regionId} · 설정 버전 {report.configRevision}. 재시작 후에도 유지됩니다.</p></div><button className="text-button" onClick={()=>downloadSetupReport(report)}>설치 결과 JSON 다운로드</button><h3>첫 관리자 만들기</h3><p>TOTP {report.plan.input.totp.enabled?'ON · 다음 단계에서 인증 앱을 등록합니다.':'OFF'} · 15자 이상 비밀번호를 사용하세요.</p>
-      <form onSubmit={e=>{e.preventDefault();const form=e.currentTarget,values=new FormData(form);perform(async()=>{if(values.get('password')!==values.get('passwordConfirm'))throw Error('관리자 비밀번호가 일치하지 않습니다.');const out=await api('/bootstrap',{body:{username:values.get('username'),password:values.get('password')},installToken:token});form.reset();setToken('');accept(out,values.get('username'));});}}><fieldset disabled={busy}><Field label="사용자 이름" name="username" placeholder="예: admin" autoComplete="username" pattern={USER_PATTERN} maxLength={128}/><Field label="비밀번호" name="password" type="password" placeholder="15자 이상 입력하세요" autoComplete="new-password" minLength={15} maxLength={1024}/><Field label="비밀번호 확인" name="passwordConfirm" type="password" autoComplete="new-password" minLength={15} maxLength={1024}/><Submit busy={busy}>관리자 만들기</Submit></fieldset></form>
+    {step===4&&report?<><div className="setup-result" role="status"><strong>설정 적용 완료</strong><p>리전 {report.plan.input.regionId} · 설정 버전 {report.configRevision}</p></div>
+      <section className="account-entry" aria-labelledby="first-account-title">
+        <h3 id="first-account-title">첫 관리자 만들기</h3>
+        <p className="account-intro">대기열을 운영하고 팀원을 관리할 계정입니다.</p>
+        <form onSubmit={event=>{
+          event.preventDefault();
+          const values=new FormData(event.currentTarget);
+          perform(async()=>{
+            const username=values.get('username');
+            const out=await api('/bootstrap',{body:{username,password:values.get('password')},installToken:token});
+            setToken('');
+            accept(out,username);
+          });
+        }}>
+          <fieldset disabled={busy}>
+            <AccountFields confirm/>
+            <p className="account-next">{report.plan.input.totp.enabled?'계정을 만든 뒤 인증 앱을 연결합니다.':'만든 계정으로 콘솔에 로그인하세요.'}</p>
+            <Submit busy={busy}>관리자 만들기</Submit>
+          </fieldset>
+        </form>
+      </section>
+      <button type="button" className="text-button account-report" onClick={()=>downloadSetupReport(report)}>설치 결과 JSON 다운로드</button>
     </>:null}
     {step>0?<button className="text-button" disabled={busy} onClick={()=>{setToken('');setShowToken(false);setReview(null);setCalibration(null);setApproved(false);setStep(0);}}>설치 토큰 다시 입력</button>:null}
   </div>;

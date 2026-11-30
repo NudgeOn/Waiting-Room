@@ -8,7 +8,7 @@ import {waitingTemplate} from './waiting-templates.js';
 import {logoPreviewURL} from './theme-logo.js';
 
 const number=value=>Number(value).toLocaleString('ko-KR');
-const presets=[{name:'소규모 시작',detail:'입장권 100개 · 분당 60명',leases:'100',rate:'60',ttl:'60'},{name:'기본 설정',detail:'입장권 1,000개 · 분당 600명',leases:'1000',rate:'600',ttl:'60'}];
+const presets=[{name:'소규모 시작',detail:'입장권 100개 · 분당 60명',leases:'100',rate:'60'},{name:'기본 설정',detail:'입장권 1,000개 · 분당 600명',leases:'1000',rate:'600'}];
 
 function Field({name,label,hint,error,children,...props}){
   const id=`room-${name}`,description=[hint?`${id}-hint`:null,error?`${id}-error`:null].filter(Boolean).join(' ')||undefined;
@@ -86,11 +86,11 @@ export default function RoomWizard({room,rooms,profile,busy,onSave,onCancel,onRe
           <div className="rw-path-check"><div className="rw-section-caption"><strong>경로 적용 미리보기</strong><span>입력값 기준</span></div><Field name="testPath" label="확인할 경로" hint="설정과 비교만 합니다. 실제 URL에 요청하지 않습니다." value={examplePath} onChange={event=>setTestPath(event.target.value)} spellCheck={false}/><div className={`rw-route-result rw-route-${routeResult.kind}`} aria-live="polite"><strong>{routeResult.kind==='protected'?'✓ ':''}{routeResult.label}</strong><p>{routeResult.description}</p></div></div>
         </>:null}
         {step===2?<>
-          <div className="rw-presets" role="group" aria-label="유량 시작값">{presets.map(preset=><button type="button" key={preset.name} aria-pressed={values.leases===preset.leases&&values.rate===preset.rate&&values.ttl===preset.ttl} onClick={()=>setValues(previous=>({...previous,leases:preset.leases,rate:preset.rate,ttl:preset.ttl}))}><strong>{preset.name}</strong><span>{preset.detail}</span></button>)}</div>
+          <div className="rw-presets" role="group" aria-label="유량 시작값">{presets.map(preset=><button type="button" key={preset.name} aria-pressed={values.leases===preset.leases&&values.rate===preset.rate} onClick={()=>setValues(previous=>({...previous,leases:preset.leases,rate:preset.rate}))}><strong>{preset.name}</strong><span>{preset.detail}</span></button>)}</div>
           <p className="rw-hint rw-preset-note">시작값 예시입니다. 실제 서버 용량을 검증한 권장값은 아닙니다.</p>
           <Field name="leases" label="동시에 유지할 입장권 수" hint={`유효시간이 남은 입장권의 한도입니다. 창을 닫아도 즉시 줄어들지 않습니다. 최대 ${number(bounds.leases)}개.`} type="number" min={1} max={bounds.leases} step={1} inputMode="numeric" required {...input('leases')}/>
           <Field name="rate" label="1분당 입장 허용 인원" hint={`새로운 입장권을 발급하는 속도입니다. 최대 ${number(bounds.rate)}명/분.`} type="number" min={1} max={bounds.rate} step={1} inputMode="numeric" required {...input('rate')}/>
-          <Field name="ttl" label="입장권 유효 시간 (초)" hint="60~3,600초. 입장 후 서비스 이용에 충분한 시간으로 정하세요. 기본값은 60초(1분)입니다." type="number" min={60} max={3600} step={1} inputMode="numeric" required {...input('ttl')}/>
+          <Field name="ttl" label="입장권 유효 시간 (초)" hint={`60~3,600초. 이 대기열의 시작값은 ${room.limits.admissionTtlSeconds}초입니다.`} type="number" min={60} max={3600} step={1} inputMode="numeric" required {...input('ttl')}/>
           <div className="rw-callout"><span className="rw-fifo">선착순</span><p><strong>먼저 온 순서대로 입장해요.</strong> 현재 설치 프로필은 {profile==='high-scale-100k'?'High Scale 100K':'Standard 10K'}입니다. 위 한도는 설정 범위이며 실제 처리 성능을 보장하지 않습니다.</p></div>
         </>:null}
         {step===3?<>

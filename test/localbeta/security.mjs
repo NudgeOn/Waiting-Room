@@ -16,16 +16,26 @@ export async function securityChecks({page,browser,password,mark,screens}){
  async function confirm(code){const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();await expect(dialog.getByLabel('현재 비밀번호')).toBeFocused();await dialog.getByLabel('현재 비밀번호').fill(password);if(code)await dialog.getByLabel('현재 인증 코드').fill(code);await dialog.getByRole('button',{name:'확인하고 실행',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:20000});}
  await settings();const firstReauth=Date.now();
  const initial=await page.evaluate(async()=>({users:await(await fetch('/api/admin/v1/users')).json(),policy:await(await fetch('/api/admin/v1/security/totp')).json()}));for(const user of initial.users.users)adminSchema('User',user);adminSchema('TOTPPolicy',initial.policy);
- const adminItem=page.locator('.user-list>li').filter({has:page.getByRole('heading',{name:'docker_test_admin',exact:true})});await expect(adminItem.getByRole('button',{name:'계정 삭제',exact:true})).toBeDisabled();
+ const adminItem=page.locator('.user-list>li').filter({has:page.getByRole('heading',{name:'docker_test_admin',exact:true})});await adminItem.getByRole('button',{name:'docker_test_admin 계정 관리'}).click();await expect(adminItem.getByRole('button',{name:'계정 삭제',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'회원 추가',exact:true}).click();
  const newPassword=crypto.randomBytes(32).toString('base64url');
- await page.getByLabel('새 사용자 ID',{exact:true}).fill('beta_operator');await page.getByLabel('새 사용자 비밀번호',{exact:true}).fill(newPassword);await page.getByLabel('새 사용자 역할',{exact:true}).selectOption('operator');await page.getByRole('button',{name:'계정 만들기',exact:true}).click();await confirm();
+ await page.getByLabel('새 사용자 ID',{exact:true}).fill('beta_operator');await page.getByLabel('새 사용자 비밀번호',{exact:true}).fill(newPassword);await page.getByLabel('새 사용자 역할',{exact:true}).selectOption('operator');await page.getByRole('button',{name:'계정 만들기',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'취소'}).click();
+ await expect(page.getByLabel('새 사용자 ID',{exact:true})).toHaveValue('beta_operator');
+ assert.equal(await page.getByLabel('새 사용자 비밀번호',{exact:true}).inputValue()===newPassword,true);
+ await expect(page.getByLabel('새 사용자 역할',{exact:true})).toHaveValue('operator');
+ await page.getByRole('button',{name:'계정 만들기',exact:true}).click();await confirm();
+ await expect(page.getByRole('status').filter({hasText:'beta_operator 계정을 만들었습니다.'})).toBeVisible();
+ await expect(page.getByLabel('새 사용자 비밀번호',{exact:true})).toHaveCount(0);
  const item=page.locator('.user-list>li').filter({has:page.getByRole('heading',{name:'beta_operator',exact:true})});await expect(item).toBeVisible();
  const operator=await browser.newContext({ignoreHTTPSErrors:true});
  try{
   const login=await operator.request.post(origin+'/api/admin/v1/auth/login',{headers:{Origin:origin,'X-WR-Auth':'1'},data:{username:'beta_operator',password:newPassword}});assert.equal(login.status(),200);const grant=await login.json();assert.equal(grant.session.role,'operator');
   assert.equal((await operator.request.get(origin+'/api/admin/v1/users')).status(),403);
-  await item.getByLabel('beta_operator 역할',{exact:true}).selectOption('viewer');await item.getByRole('button',{name:'계정 변경',exact:true}).click();await confirm();await expect(item.getByText('viewer · 활성 · TOTP 미등록',{exact:true})).toBeVisible();
+  await item.getByRole('button',{name:'beta_operator 계정 관리'}).click();
+  await item.getByLabel('beta_operator 역할',{exact:true}).selectOption('viewer');await item.getByRole('button',{name:'계정 변경',exact:true}).click();await confirm();await expect(item.getByText('조회자 (Viewer) · 활성 · TOTP 미등록',{exact:true})).toBeVisible();
   assert.equal((await operator.request.get(origin+'/api/admin/v1/auth/me')).status(),401);
+  await item.getByRole('button',{name:'beta_operator 계정 관리'}).click();
   await item.getByRole('button',{name:'계정 삭제',exact:true}).click();await confirm();await expect(item).toHaveCount(0);
   mark('Admin reauth create/demote/delete, Operator users API denied, role change revokes target session, last Admin UI guard');
  }finally{await operator.close();}

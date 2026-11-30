@@ -8,7 +8,7 @@ import (
 )
 
 func TestApplicationUIRoutes(t *testing.T) {
-	for _, path := range []string{"/auth/session", "/rooms", "/rooms/new", "/settings", "/dashboard/runtime", "/rooms/sale", "/rooms/sale/operations", "/rooms/sale/settings", "/rooms/sale/schedule", "/rooms/sale/verification"} {
+	for _, path := range []string{"/auth/session", "/rooms", "/rooms/new", "/settings", "/dashboard/runtime", "/dashboard/admissions", "/rooms/sale", "/rooms/sale/operations", "/rooms/sale/settings", "/rooms/sale/schedule", "/rooms/sale/verification"} {
 		if !applicationUIRoute(path, false) {
 			t.Errorf("valid route rejected: %s", path)
 		}

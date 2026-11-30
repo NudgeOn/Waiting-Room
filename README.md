@@ -15,7 +15,7 @@
 
 Put it in front of your existing site or API. When traffic spikes for a flash sale, ticket drop, or signup opening, visitors are held in a strict first-in-first-out queue and admitted at a rate you control. Operators can adjust admission to the origin from an admin screen instead of a terminal. Apache-2.0, no external telemetry.
 
-> **The published release remains Preview.** The fixed image passed local M1/M2 technical acceptance; final Beta B6 awaits observed operator usability acceptance. The working source adds page URL setup, a suggested waiting subdomain, a 60-second admission TTL, and approximate queue position and wait estimates. The source build instructions below run these changes locally. Production installation, sustained 10K/100K load qualification and HA remain separate milestones.
+> **The published release remains Preview.** The fixed image passed local M1/M2 technical acceptance; final Beta B6 awaits observed operator usability acceptance. Preview 2 includes page URL setup, a suggested waiting subdomain, new rooms that inherit the installation’s admission TTL, and approximate queue position and wait estimates. Production installation, sustained 10K/100K load qualification and HA remain separate milestones.
 
 ## What it does today
 
@@ -30,7 +30,7 @@ Put it in front of your existing site or API. When traffic spikes for a flash sa
 - **Guided planning**: six steps for scale, environment, capacity, security, review and optional cost; five steps for a Room draft with field validation and waiting-page preview.
 - **`calm` visitor page**: a built-in, brandable waiting screen (Korean/English) that keeps a visitor's place across refreshes.
 
-The working source adds page connection and queue progress: enter a protected HTTPS page to fill its origin and path, then choose a waiting hostname. Position comes from the current queue; the time range uses recent admissions. DNS and HTTPS still need to be connected in the actual service environment.
+To connect a page and display queue progress, enter a protected HTTPS page to fill its origin and path, then choose a waiting hostname. Position comes from the current queue; the time range uses recent admissions. DNS and HTTPS still need to be connected in the actual service environment.
 
 Admin **Traffic Lab** runs Quick 20 and Smoke 1K against a fixed sample origin. Usage and limits: local correctness checks only; no production URL or profile qualification.
 
@@ -44,14 +44,14 @@ Admin **Traffic Lab** runs Quick 20 and Smoke 1K against a fixed sample origin. 
 
 ## Quick start
 
-Download the CLI for your OS and CPU from [v0.1.0-preview.1](https://github.com/NudgeOn/Waiting-Room/releases/tag/v0.1.0-preview.1), check `SHA256SUMS`, and extract it. **Docker with Compose is the only runtime prerequisite**; no Go, Node.js, or repository clone is needed.
+Download the CLI for your OS and CPU from [v0.1.0-preview.2](https://github.com/NudgeOn/Waiting-Room/releases/tag/v0.1.0-preview.2), check `SHA256SUMS`, and extract it. **Docker with Compose is the only runtime prerequisite**; no Go, Node.js, or repository clone is needed.
 
 ```sh
 ./wrctl install         # pull the pinned GHCR image and start the local stack
 ./wrctl setup           # private first-admin token + local setup tunnel
 ```
 
-The `v0.1.0-preview.1` binaries predate the public history rewrite. The current tag alone cannot establish which source produced those downloads. To test fixes from this branch, use the source build below.
+The release notes identify the source commit. The CLI uses the GHCR digest listed in `runtime-image.txt`.
 
 With a runtime containing the new setup wizard, review and apply installation settings and measured password calibration before registering the first administrator. Complete authenticator registration, then open `https://127.0.0.1:19443`. The visitor Gateway is `https://127.0.0.1:20443`. TLS is local and self-signed. This Preview binds to loopback and includes a demo origin.
 
@@ -63,7 +63,7 @@ With a runtime containing the new setup wizard, review and apply installation se
 ./wrctl upgrade
 ```
 
-Upgrade involves downtime and retains existing volumes, keys, accounts and settings. On a migration failure, retry the recorded upgrade; automatic rollback is not supported by the public Preview. The current source candidate adds verified cold backups and explicit v3/v4 → v5 migration. Run `wrctl --help` from the version you downloaded for its available commands. macOS binaries are unsigned and not notarized.
+Upgrade involves downtime and retains existing volumes, keys, accounts and settings. On a migration failure, retry the recorded upgrade; automatic rollback is not supported by the public Preview. Preview 2 includes verified cold backups and explicit v3/v4 → v5 migration. Run `wrctl --help` from the version you downloaded for its available commands. macOS binaries are unsigned and not notarized.
 
 Developing from source requires Go 1.26.11 and Node.js 22.12+:
 

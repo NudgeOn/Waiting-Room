@@ -16,8 +16,8 @@ export async function runtimeChecks({page,browser,mark,screens,docker}){
  for(const [label,value] of [['방문자 접속 주소','127.0.0.1'],['실제 서비스 주소 (HTTPS)','https://demo-origin:20445'],['서비스 상태 확인 주소','https://demo-origin:20445/health'],['동시에 유지할 입장권 수','3'],['입장권 유효 시간 (초)','60']])await page.getByLabel(label,{exact:true}).fill(value);
  await page.getByLabel('제외 경로 (한 줄에 하나)',{exact:true}).fill('/shop/assets');
  await page.getByLabel('설정 적용 후 대기열 보호 사용 (처음에는 입장 일시정지)',{exact:true}).check();
- await page.getByRole('button',{name:'설정 저장',exact:true}).click();await expect(page.getByRole('status')).toContainText('설정을 저장했습니다.');
- await page.getByRole('button',{name:'실시간 운영',exact:true}).click();await expect(page.getByRole('heading',{name:'실시간 운영',exact:true})).toBeFocused();
+ await page.getByRole('button',{name:'설정 저장',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'설정을 저장했습니다.'})).toBeVisible();
+ await page.getByRole('button',{name:'서비스에 적용',exact:true}).click();await expect(page.getByRole('heading',{name:'서비스에 적용',exact:true})).toBeFocused();
  await page.getByRole('button',{name:'준비한 설정 적용',exact:true}).click();
  await expect.poll(async()=>page.evaluate(async()=>{const r=await fetch('/api/admin/v1/config/delivery');const d=await r.json();return {state:d.state,count:d.config?.rooms.length};}),{timeout:25000}).toEqual({state:'applied',count:1});
  await expect(page.getByRole('button',{name:/Docker 재시작 검증/})).toBeVisible();await page.getByRole('button',{name:/Docker 재시작 검증/}).click();
