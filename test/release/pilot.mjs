@@ -25,13 +25,14 @@ function visitor(method,path,body,headers={}) {
   });
 }
 
-async function measure(label,count,concurrency,operation) {
+async function measure(label,count,concurrency,operation,perSecond=0) {
   let next=0;
   const elapsed=[],codes={};
   const begin=performance.now();
   async function worker(){
     while(next<count){
       const i=next++;
+      if(perSecond)await delay(Math.max(0,begin+i*1000/perSecond-performance.now()));
       const start=performance.now();
       let status;
       try{status=await operation(i);}catch{status='error';}
@@ -61,7 +62,13 @@ export async function pilot(request,csrf,etag,room) {
   }
   console.log('PILOT host '+JSON.stringify({cpus:os.availableParallelism(),load:os.loadavg(),ramGiB:+(os.totalmem()/2**30).toFixed(1)}));
   const admin=()=>request(19443,'/api/admin/v1/config/draft').then(r=>r.status);
-  const samples=[];
+  const samples=[],visitors=[];
+  async function status(ticket){
+    assert.ok(ticket,'ticket was issued');
+    const out=await visitor('GET','/_wr/v1/rooms/'+room.publicId+'/status',undefined,{Authorization:'Bearer '+ticket});
+    if(out.status===202)assert.equal(out.json.state,'queued');
+    return out.status;
+  }
   samples.push([await measure('idle-admin',30,1,admin),200]);
   for(const [name,count,concurrency] of [['baseline',12,1],['small',96,8],['burst',240,24]]){
     const tickets=new Array(count);
@@ -79,13 +86,16 @@ export async function pilot(request,csrf,etag,room) {
     // The public API publishes polling intervals up to 20 s. Let every issued
     // ticket become eligible before the read phase, without warming the store.
     await delay(21000);
-    samples.push([await measure(name+'-status',count,concurrency,async i=>{
-      assert.ok(tickets[i],'ticket was issued');
-      const out=await visitor('GET','/_wr/v1/rooms/'+room.publicId+'/status',undefined,{Authorization:'Bearer '+tickets[i]});
-      if(out.status===202)assert.equal(out.json.state,'queued');
-      return out.status;
-    }),202]);
+    samples.push([await measure(name+'-status',count,concurrency,i=>status(tickets[i])),202]);
+    visitors.push(...tickets);
+
   }
+  await delay(21000);
+  const [polls,adminReads]=await Promise.all([
+    measure('steady-status',1440,24,i=>status(visitors[i%visitors.length]),12),
+    measure('steady-admin',120,1,admin,1),
+  ]);
+  samples.push([polls,202],[adminReads,200]);
   for(const [sample,expected] of samples){
     assert.equal(sample.codes[expected],sample.count,sample.label+' success count');
     assert.ok(sample.maxMs<10000,sample.label+' reached the reported 10-second stall');
