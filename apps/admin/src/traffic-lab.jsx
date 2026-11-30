@@ -25,9 +25,9 @@ export default function TrafficLab({csrf,session,embedded=false}){
   finally{lock.current=false;mutation.current++;if(live.current){setBusy(false);setRefresh(n=>n+1);}}
  }
  const Heading=embedded?'h3':'h2';
- return <section className="traffic-lab" aria-label="Traffic Lab">
-  <div className="tl-title"><div><span className="tl-eyebrow">샘플 환경 · 기능 검사</span><Heading ref={heading} tabIndex={-1}>Traffic Lab</Heading><p>가상 방문자가 기다리고 입장하는 흐름을 확인하세요.</p></div><span className="tl-scope">운영 트래픽과 분리</span></div>
-  <p className="tl-explainer">전용 샘플 상점에서 실행합니다. 현재 Room의 설정·유량과 고객 원본에는 시험 요청을 보내지 않습니다. 10K·100K 처리 성능 인증은 별도입니다.</p>
+ return <section className="traffic-lab" aria-label="트래픽 테스트">
+  <div className="tl-title"><div><span className="tl-eyebrow">샘플 환경 · 기능 검사</span><Heading ref={heading} tabIndex={-1}>트래픽 테스트</Heading><p>가상 방문자가 기다리고 입장하는 흐름을 확인하세요.</p></div><span className="tl-scope">운영 트래픽과 분리</span></div>
+  <p className="tl-explainer">전용 샘플 상점에서 실행합니다. 현재 대기열의 설정·유량과 고객 원본에는 시험 요청을 보내지 않습니다. 10K·100K 처리 성능 인증은 별도입니다.</p>
   {!canRead?<p role="alert">시험 결과 조회 권한이 없습니다.</p>:<>
    {error?<div className="error" role="alert">{error}<button type="button" className="text-button" onClick={()=>setRefresh(n=>n+1)}>상태 다시 확인</button></div>:null}
    {notice?<p role="status" className="tl-notice">{notice}</p>:null}

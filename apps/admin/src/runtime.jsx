@@ -7,7 +7,7 @@ import EventSchedule from './events.jsx';
 import OperatorGuide from './operator-guide.jsx';
 import RouteCheck from './route-check.jsx';
 import {Link} from './navigation.jsx';
-import {navigate} from './routes.js';
+import {navigate,roomTabLabels} from './routes.js';
 import {roomTelemetry,preferNewerDelivery} from './telemetry.js';
 import {QueueMetrics,RoomHealth,RuntimeState,useObservationClock} from './telemetry.jsx';
 const TrafficLab=lazy(()=>import('./traffic-lab.jsx'));
@@ -47,13 +47,13 @@ export default function RuntimeDashboard({csrf,session,draft,onBack,roomId,tab})
 
  const room=view?.config.rooms.find(r=>r.id===selected),runtime=view?.runtimes.find(r=>r.roomId===selected)?.runtime;
  const telemetry=roomTelemetry(view,selected,{unavailable:Boolean(refreshError),now}),unobserved=!telemetry.coordinator.usable||!telemetry.gateway.usable;
- return <div className="control-workspace"><div className="control-toolbar"><div><h2 tabIndex={-1} ref={heading}>{tab==='schedule'?'입장 예약':tab==='verification'?'연결 확인':'실시간 운영'}</h2><p>입장을 시작하거나 잠시 멈출 수 있어요. 선택한 내용이 적용됐는지 확인하세요.</p></div><button className="text-button" disabled={busy} onClick={onBack}>대기열 목록으로</button></div>
+ return <div className="control-workspace"><div className="control-toolbar"><div><h2 tabIndex={-1} ref={heading}>{roomId ? roomTabLabels[tab] : '실시간 운영'}</h2><p>입장을 시작하거나 잠시 멈출 수 있어요. 선택한 내용이 적용됐는지 확인하세요.</p></div><button className="text-button" disabled={busy} onClick={onBack}>대기열 목록으로</button></div>
  <OperatorGuide current={roomId?3:2} roomId={roomId}/>{error?<p className="error" role="alert">{error}</p>:null}{notice?<p className="control-success" role="status">{notice}</p>:null}
  {refreshError?<p className="error" role="alert">{refreshError} · 최신 관측값이 없어 지표와 모드 변경을 잠시 사용할 수 없습니다.</p>:null}
  <div className="ops-live-line"><span><i aria-hidden="true"/>3초마다 자동 갱신</span>{updatedAt?<span>마지막 조회 {new Date(updatedAt).toLocaleTimeString('ko-KR')}</span>:null}<button type="button" className="ops-refresh" disabled={busy} onClick={()=>setRefreshKey(value=>value+1)}>운영 상태 새로고침</button></div>
  {!view?<p role="status">{refreshError?'운영 상태를 표시할 수 없습니다.':'운영 상태 불러오는 중…'}</p>:null}
  {tab==='verification'?<RouteCheck csrf={csrf} canRead={session.capabilities.some(c=>c.action==='config.read')} roomId={roomId} draftRevision={draft.data.revision} publishedRevision={view?.revision} generation={view?.generation}/>:null}
- {tab==='verification'?<Suspense fallback={<p role="status">Traffic Lab을 불러오는 중…</p>}><TrafficLab csrf={csrf} session={session} embedded/></Suspense>:null}
+ {tab==='verification'?<Suspense fallback={<p role="status">트래픽 테스트를 불러오는 중…</p>}><TrafficLab csrf={csrf} session={session} embedded/></Suspense>:null}
  {!roomId?<section className="control-card"><h3>저장한 설정을 서비스에 적용</h3><p>설정 저장과 실제 적용은 별도 단계입니다. 아래 버튼을 누르면 준비한 설정을 서비스에 반영합니다.</p><p>적용 상태: <strong>{!refreshError&&view?.state==='applied'?'현재 적용된 설정 확인 완료':'적용 상태 확인 중'}</strong>{view&&draft.data.revision!==view.revision?' · 아직 적용하지 않은 변경이 있습니다.':''}</p>
  <p className="control-help">처음 적용하면 입장은 잠시 멈춘 상태로 시작합니다. 아래 대기열을 선택한 뒤 ‘입장 시작’을 눌러 주세요. 허용 입장권 수를 줄이면 기존 입장권이 만료될 때까지 기다릴 수 있습니다.</p>
  {can('config.write')?<button className="primary" disabled={busy} onClick={()=>command('/config/publish','POST',{},draft.etag)}>준비한 설정 적용</button>:null}
@@ -61,7 +61,7 @@ export default function RuntimeDashboard({csrf,session,draft,onBack,roomId,tab})
  <section className="control-card"><h3>운영 중인 대기열</h3>{view?.config.rooms.length===0?<p>아직 적용된 대기열이 없습니다. 대기열 설정을 저장하고 ‘준비한 설정 적용’을 눌러 주세요.</p>:null}
  <ul className="room-list">{view?.config.rooms.map(r=>{const rt=view.runtimes.find(v=>v.roomId===r.id).runtime;return <li key={r.id}><button disabled={busy} onClick={()=>choose(r.id)} aria-pressed={selected===r.id}><strong>{r.name}</strong><span>{modes[rt.mode]}</span><small>{rt.eventState==='paused_by_override'?'예약 일시정지':rt.eventState==='none'?'설정된 예약 없음':'예약 사용 중'}</small></button></li>;})}</ul></section>
  {roomId&&view&&!room?<section className="control-card"><h3>아직 적용된 대기열을 찾을 수 없습니다.</h3><p>저장한 설정을 서비스에 적용하면 입장 운영과 예약을 사용할 수 있습니다.</p><Link to="/dashboard/runtime">설정 적용으로 이동</Link></section>:null}
- {room&&runtime?<>{tab==='verification'?<section className="control-card"><h3>서비스 적용과 연결 확인</h3><p>배포 revision {view.revision} · generation {view.generation} · {view.state==='applied'?'두 서비스 적용 확인':'적용 대기 / 확인 필요'}</p>{view.nodes.map(n=>{const m=n.rooms.find(r=>r.roomId===room.id);return <p key={n.id}>{n.id}: {n.fresh?'최근 응답':'응답 오래됨'} · generation {n.generation}{m&&n.id==='gateway'?` · 원본 ${m.originHealthy?'정상':'확인 필요'}`:''}</p>;})}<p className="control-warning">이 상태는 현재 Room의 배포 관측입니다. 위 Traffic Lab은 별도 샘플 환경의 기능 시험이며, 현재 Room이나 고객 원본의 성능 검증을 대신하지 않습니다.</p><Link to="/dashboard/runtime">전체 배포 상태 확인</Link></section>:null}
+ {room&&runtime?<>{tab==='verification'?<section className="control-card"><h3>서비스 적용과 연결 확인</h3><p>배포 revision {view.revision} · generation {view.generation} · {view.state==='applied'?'두 서비스 적용 확인':'적용 대기 / 확인 필요'}</p>{view.nodes.map(n=>{const m=n.rooms.find(r=>r.roomId===room.id);return <p key={n.id}>{n.id}: {n.fresh?'최근 응답':'응답 오래됨'} · generation {n.generation}{m&&n.id==='gateway'?` · 원본 ${m.originHealthy?'정상':'확인 필요'}`:''}</p>;})}<p className="control-warning">이 상태는 현재 대기열의 배포 관측입니다. 위 트래픽 테스트는 별도 샘플 환경의 기능 시험이며, 현재 대기열이나 고객 원본의 성능 검증을 대신하지 않습니다.</p><Link to="/dashboard/runtime">전체 배포 상태 확인</Link></section>:null}
  {tab==='operations'?<section className="control-card"><h3>{room.name} · 입장 운영</h3><p className="ops-description">{room.hostname} · 활성 입장권 최대 {runtime.limits.maxActiveAdmissionLeases.toLocaleString('ko-KR')}개 · 새 입장권 유효시간 {runtime.limits.admissionTtlSeconds.toLocaleString('ko-KR')}초</p><RoomHealth data={telemetry}/><RuntimeState data={telemetry}/><QueueMetrics data={telemetry}/>
  <p className="ops-metrics-note"><strong>창을 닫아도 입장권은 즉시 반환되지 않습니다.</strong> 최대 입장권이 모두 사용 중이면 기존 입장권이 만료되고 추가 확인 시간(30초)이 지나야 다음 사람이 입장할 수 있습니다. 유효시간 변경은 새로 발급하는 입장권부터 적용됩니다. 유효 입장권은 입장 준비 중인 예약을 제외한 값이며 현재 접속자 수와 다릅니다.</p>
  {telemetry.issues.length?<aside className="ops-issues"><h3>확인이 필요한 상태</h3><ul>{telemetry.issues.map((issue,index)=><li key={index}>{issue.message}</li>)}</ul></aside>:null}

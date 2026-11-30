@@ -63,10 +63,19 @@ export async function operationsChecks({request,password,cookie,csrf,screens}){
    await context.route(origin+'/**',async route=>{try{const headers={...route.request().headers(),host:'127.0.0.1:19443'};if(headers.origin===origin)headers.origin='https://127.0.0.1:19443';await route.fulfill({response:await route.fetch({headers,timeout:15000})});}catch{try{await route.abort();}catch{/* Context closed during a poll. */}}});
    context.setDefaultTimeout(30000);context.setDefaultNavigationTimeout(30000);
    const page=await context.newPage(),errors=[];page.on('pageerror',()=>errors.push('pageerror'));page.on('console',message=>{if(['warning','error'].includes(message.type())&&!((engineName==='webkit'&&message.text()==="Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.")))errors.push(message.type()+': '+message.text());});
-   const routes=['/','/rooms','/rooms/setup_room/settings','/rooms/setup_room/operations','/rooms/setup_room/schedule','/rooms/setup_room/verification','/traffic-lab','/settings','/rooms/new'];
-   for(const url of routes){
+   const routes = {
+    '/': '대시보드', '/rooms': '대기열 관리', '/dashboard/runtime': '실시간 운영',
+    '/rooms/setup_room/settings': '대기열 설정', '/rooms/setup_room/operations': '입장 운영',
+    '/rooms/setup_room/schedule': '입장 예약', '/rooms/setup_room/verification': '연결 확인',
+    '/traffic-lab': '트래픽 테스트', '/settings': '사용자 · 보안 설정', '/rooms/new': '새 대기열 만들기',
+   };
+   for(const [url, title] of Object.entries(routes)){
     console.log('CHECKING: '+engineName+' '+actor.role+' '+url);
-    await page.goto(origin+url);await expect(page.locator('main h2').first()).toBeVisible();await expect(page).toHaveTitle('NudgeOn Waiting Room · 관리자 콘솔');await expect(page.locator('main')).not.toBeEmpty();
+    await page.goto(origin+url);await expect(page.locator('main h2').first()).toBeVisible();await expect(page).toHaveTitle(title + ' · NudgeOn Waiting Room');await expect(page.locator('main')).not.toBeEmpty();
+    if(url==='/dashboard/runtime'){
+     const nav=page.getByRole('navigation',{name:'콘솔 화면'});
+     await expect(nav.locator('[aria-current]')).toHaveText('대시보드');
+    }
     if(url==='/settings'&&actor.role!=='admin')await expect(page.getByRole('heading',{name:'보안 설정 권한이 필요합니다'})).toBeVisible();
     if(url==='/rooms'){
      await expect(page.getByRole('button',{name:'이전 기록 더 보기'})).toBeVisible();await page.getByRole('button',{name:'이전 기록 더 보기'}).click();await expect.poll(()=>page.locator('.audit-list>li').count()).toBeGreaterThan(50);

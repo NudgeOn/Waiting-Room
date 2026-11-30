@@ -9,7 +9,7 @@ import Brand from './brand.jsx';
 const SetupWizard=lazy(()=>import('./setup.jsx'));
 const TrafficLab=lazy(()=>import('./traffic-lab.jsx'));
 import {Link,RoomTabs} from './navigation.jsx';
-import {navigate,parseRoute,routeSnapshot,subscribeRoute} from './routes.js';
+import {consolePageLabel,navigate,parseRoute,routeSnapshot,subscribeRoute} from './routes.js';
 import './style.css';
 
 function App(){
@@ -18,6 +18,15 @@ function App(){
   const lock=useRef(false),heading=useRef(null),logoutPending=useRef(null);
   useEffect(()=>{let live=true;Promise.all([fetch('/lab-info',{cache:'no-store',redirect:'error'}).then(r=>{if(!r.ok)throw Error();return r.json();}),api('/auth/me',{method:'GET'}).catch(e=>{if(e.status===401)return null;throw e;})]).then(async([config,current])=>{if(!current){try{await api('/auth/logout');}catch(e){if(e.status!==401)throw e;}}if(!live)return;setInfo(config);if(current){setSession(current);setPhase('session');}else{saveCSRF('');setCSRF('');setPhase(location.pathname==='/setup'&&config.setup?'setup':'login');}}).catch(()=>{if(live){setError('로컬 서버에 연결할 수 없습니다. 서버 상태를 확인한 뒤 새로고침하세요.');setPhase('unavailable');}});return()=>{live=false;};},[]);
   useEffect(()=>{if(phase!=='loading')heading.current?.focus();},[phase]);
+  const authTitles = {
+    setup: info.setupWizard ? '설치 위자드' : '첫 관리자 만들기',
+    login: '관리자 로그인', factor: '2단계 인증', enrollment: 'TOTP 등록',
+    codes: '복구 코드', session: '관리자 세션', unavailable: '서버 연결 오류',
+  };
+  const screenTitle = phase === 'session' && info.draftAuthoring ? consolePageLabel(route) : authTitles[phase];
+  useEffect(() => {
+    document.title = screenTitle ? screenTitle + ' · NudgeOn Waiting Room' : 'NudgeOn Waiting Room · 관리자 콘솔';
+  }, [screenTitle]);
   async function perform(action){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await action();}catch(e){setError(e.message||'요청을 완료하지 못했습니다.');}finally{lock.current=false;setBusy(false);}}
   function accept(out,user){if(user)setAccount(user);if(out.state==='authenticated'){setPending(null);setSession(out.session);setCSRF(out.csrfToken);saveCSRF(out.csrfToken);setCodes(out.recoveryCodes??[]);setPhase(out.recoveryCodes?'codes':'session');}else if(['totp_required','enrollment_required'].includes(out.state)){setPending(out);setPhase(out.state==='totp_required'?'factor':'enrollment');}else{throw Error('서버 응답을 확인할 수 없습니다.');}}
   function back(){setPending(null);setCodes([]);setAccount('');setError('');setPhase('login');}
@@ -27,10 +36,10 @@ function App(){
   if(phase==='session'&&info.draftAuthoring){
     const dashboard=['dashboard','login','setup','session'].includes(route.page);
     return <div className="shell control-shell"><a className="skip-link" href="#console-content">본문으로 건너뛰기</a><header><Link className="wordmark" to="/" aria-label="NudgeOn Waiting Room"><Brand/></Link><span>관리자 콘솔</span></header><main id="console-content" tabIndex={-1}><h1 className="sr-only">NudgeOn Waiting Room 관리자 콘솔</h1>
-      <nav className="workspace-nav" aria-label="콘솔 화면"><Link to="/" aria-current={dashboard?'page':undefined}>대시보드</Link><Link to="/rooms" aria-current={['room','rooms','new','runtime'].includes(route.page)?'page':undefined}>대기열</Link>{info.trafficLab&&session.capabilities.some(c=>c.action==='lab.read')?<Link to="/traffic-lab" aria-current={route.page==='traffic-lab'?'page':undefined}>테스트</Link>:null}{info.persistent&&session.capabilities.some(c=>c.action==='security.read')?<Link to="/settings" aria-current={route.page==='security'?'page':undefined}>사용자 · 보안</Link>:null}</nav>
+      <nav className="workspace-nav" aria-label="콘솔 화면"><Link to="/" aria-current={dashboard?'page':route.page==='runtime'?'location':undefined}>대시보드</Link><Link to="/rooms" aria-current={route.page==='rooms'?'page':['room','new'].includes(route.page)?'location':undefined}>대기열 관리</Link>{info.trafficLab&&session.capabilities.some(c=>c.action==='lab.read')?<Link to="/traffic-lab" aria-current={route.page==='traffic-lab'?'page':undefined}>트래픽 테스트</Link>:null}{info.persistent&&session.capabilities.some(c=>c.action==='security.read')?<Link to="/settings" aria-current={route.page==='security'?'page':undefined}>사용자 · 보안 설정</Link>:null}</nav>
       {dashboard?<><Dashboard persistent={info.persistent===true} csrf={csrf} session={session} canWrite={Boolean(csrf)&&session.capabilities.some(c=>c.action==='config.write'&&!c.requiresReauthentication)}/><section className="control-card">{sessionPanel}{error?<p className="error" role="alert">{error}</p>:null}</section></>:route.page==='not-found'?<section><h2>화면을 찾을 수 없습니다.</h2><Link to="/">대시보드로 돌아가기</Link></section>:<>
         {route.page==='room'?<RoomTabs id={route.roomId} tab={route.tab}/>:null}
-        {route.page==='traffic-lab'?(info.trafficLab?<Suspense fallback={<p role="status">Traffic Lab을 불러오는 중…</p>}><TrafficLab session={session} csrf={csrf}/></Suspense>:<p role="alert">Traffic Lab이 포함된 로컬 runtime이 필요합니다.</p>):<Control key={path} route={route} session={session} csrf={csrf} persistent={info.persistent===true} onEnrollment={out=>accept(out,session.userId)} onSessionChanged={syncSession} onBack={()=>navigate('/')}/>}
+        {route.page==='traffic-lab'?(info.trafficLab?<Suspense fallback={<p role="status">트래픽 테스트를 불러오는 중…</p>}><TrafficLab session={session} csrf={csrf}/></Suspense>:<p role="alert">트래픽 테스트가 포함된 로컬 runtime이 필요합니다.</p>):<Control key={path} route={route} session={session} csrf={csrf} persistent={info.persistent===true} onEnrollment={out=>accept(out,session.userId)} onSessionChanged={syncSession} onBack={()=>navigate('/')}/>}
       </>}
     </main></div>;
   }
@@ -46,6 +55,7 @@ function App(){
 }
 const root=createRoot(document.getElementById('root'));
 if(location.pathname==='/install'){
+  document.title='Waiting Room 설치 · NudgeOn Waiting Room';
   root.render(<Suspense fallback={<p role="status">설치 화면 로딩 중…</p>}>{React.createElement(lazy(()=>import('./install.jsx')))}</Suspense>);
 }else if(location.pathname==='/install-preview'){
   root.render(<p role="status">설치 계획 미리보기 로딩 중…</p>);
