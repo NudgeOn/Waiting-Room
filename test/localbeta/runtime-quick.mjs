@@ -46,6 +46,6 @@ try{
 finally{
  if(browser)await browser.close();if(tunnel){tunnel.kill('SIGTERM');await Promise.race([new Promise(r=>tunnel.once('exit',r)),delay(3000)]);}try{docker('down');}catch{process.exitCode=1;}
  const report={kind:'local-runtime-fast-off-fixture',project,sourceDigest:digest,startedAt,finishedAt:new Date().toISOString(),result:process.exitCode?'FAIL':'PASS',checks,screenshots:screens,betaDecision:'NO-GO'};
- fs.mkdirSync('docs/evidence',{recursive:true});
- fs.writeFileSync('docs/evidence/'+project+'.json',JSON.stringify(report,null,2)+'\n');console.log('Evidence: '+project+'; screenshots: '+screens);
+ fs.mkdirSync('build/evidence',{recursive:true});
+ fs.writeFileSync('build/evidence/'+project+'.json',JSON.stringify(report,null,2)+'\n');console.log('Evidence: '+project+'; screenshots: '+screens);
 }

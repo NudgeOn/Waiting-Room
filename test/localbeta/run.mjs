@@ -110,6 +110,6 @@ finally{
   if(tunnel){tunnel.kill('SIGTERM');await Promise.race([new Promise(r=>tunnel.once('exit',r)),delay(5000)]);}
   try{docker('down');}catch{process.exitCode=1;checks.push({name:'release isolated test containers and networks; retain volumes',result:'FAIL'});}
   const report={kind:process.env.WR_TEST_LOCAL_RUNTIME==='1'?'local-docker-runtime-e2e':'local-docker-control-preview',betaDecision:'NO-GO',project,sourceDigest:digest,startedAt,finishedAt:new Date().toISOString(),result:process.exitCode?'FAIL':'PASS',checks,screenshots:screens,limitations:['not complete M3/Beta acceptance','isolated test containers/networks removed; volumes/secrets retained; credentials not recorded']};
-  fs.mkdirSync('docs/evidence',{recursive:true});fs.writeFileSync('docs/evidence/'+project+'.json',JSON.stringify(report,null,2)+'\n');
-  console.log('Evidence: docs/evidence/'+project+'.json');console.log('Screenshots: '+screens);
+  fs.mkdirSync('build/evidence',{recursive:true});fs.writeFileSync('build/evidence/'+project+'.json',JSON.stringify(report,null,2)+'\n');
+  console.log('Evidence: build/evidence/'+project+'.json');console.log('Screenshots: '+screens);
 }

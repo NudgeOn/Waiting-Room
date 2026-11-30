@@ -15,7 +15,7 @@
 
 Put it in front of your existing site or API. When traffic spikes for a flash sale, ticket drop, or signup opening, visitors are held in a strict first-in-first-out queue and admitted at a rate you control. Operators can adjust admission to the origin from an admin screen instead of a terminal. Apache-2.0, no external telemetry.
 
-> **The published release remains Preview.** The fixed image passed local M1/M2 technical acceptance; final Beta B6 awaits observed operator usability acceptance. The working source adds page URL setup, a suggested waiting subdomain, a 60-second admission TTL, and approximate queue position and wait estimates. Follow the Beta checklist for the distinct verification scopes of the published Preview and working source. Production installation, sustained 10K/100K load qualification and HA remain separate milestones.
+> **The published release remains Preview.** The fixed image passed local M1/M2 technical acceptance; final Beta B6 awaits observed operator usability acceptance. The working source adds page URL setup, a suggested waiting subdomain, a 60-second admission TTL, and approximate queue position and wait estimates. The source build instructions below run these changes locally. Production installation, sustained 10K/100K load qualification and HA remain separate milestones.
 
 ## What it does today
 
@@ -51,6 +51,8 @@ Download the CLI for your OS and CPU from [v0.1.0-preview.1](https://github.com/
 ./wrctl setup           # private first-admin token + local setup tunnel
 ```
 
+The `v0.1.0-preview.1` binaries predate the public history rewrite. The current tag alone cannot establish which source produced those downloads. To test fixes from this branch, use the source build below.
+
 With a runtime containing the new setup wizard, review and apply installation settings and measured password calibration before registering the first administrator. Complete authenticator registration, then open `https://127.0.0.1:19443`. The visitor Gateway is `https://127.0.0.1:20443`. TLS is local and self-signed. This Preview binds to loopback and includes a demo origin.
 
 ```sh
@@ -61,9 +63,9 @@ With a runtime containing the new setup wizard, review and apply installation se
 ./wrctl upgrade
 ```
 
-Upgrade involves downtime and retains existing volumes, keys, accounts and settings. On a migration failure, retry the recorded upgrade; automatic rollback is not supported by the public Preview. The current source candidate adds verified cold backups and explicit v3/v4 → v5 migration; see recovery and upgrade for version requirements and restoration into a new installation. See the downloaded CLI guide and local Docker guide. macOS binaries are unsigned and not notarized.
+Upgrade involves downtime and retains existing volumes, keys, accounts and settings. On a migration failure, retry the recorded upgrade; automatic rollback is not supported by the public Preview. The current source candidate adds verified cold backups and explicit v3/v4 → v5 migration. Run `wrctl --help` from the version you downloaded for its available commands. macOS binaries are unsigned and not notarized.
 
-Developing from source requires Go 1.26.8 and Node.js 22.12+:
+Developing from source requires Go 1.26.11 and Node.js 22.12+:
 
 ```sh
 npm ci --ignore-scripts
@@ -71,7 +73,7 @@ node scripts/local-beta.mjs build
 node scripts/local-beta.mjs wizard
 ```
 
-**Queue lab (20 visitors, 3 admitted, 17 waiting)** — see the local lab guide:
+**Queue lab (20 visitors, 3 admitted, 17 waiting)**
 
 ```sh
 make lab-valkey        # dedicated Valkey on 127.0.0.1:16379
@@ -105,7 +107,7 @@ cmd/
   wrctl/           install planner, cost estimate, clock diagnostic
 internal/
   queue/model      single-threaded reference model and randomized invariants
-  queue/valkeystore Valkey Functions store (runtime_v3.lua)
+  queue/valkeystore Valkey Functions store (runtime_v6.lua)
   admission/       Ed25519 admission tokens
   waiting/         template registry and Calm / Ticket / Card visitor pages
   adminauth/       Argon2id, TOTP, recovery, sessions, CSRF, RBAC, PostgreSQL store
@@ -116,7 +118,6 @@ internal/
 apps/admin/        React admin UI
 api/openapi/       public and admin API contracts
 deploy/            Docker Compose files and the Control Dockerfile
-docs/              PRDs, ADRs, threat model, operator guides, evidence bundles
 test/              contract, browser and schema tests
 ```
 
@@ -157,4 +158,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.
 
 ## License
 
-[Apache-2.0](LICENSE). Third-party notices are in [NOTICE](NOTICE).
+[Apache-2.0](LICENSE). The [project notice](NOTICE) and [Admin UI third-party notices](apps/admin/public/assets/third-party.txt) are included in this repository.

@@ -26,6 +26,20 @@ function request(port,url,method='GET',body,headers={}){return new Promise((reso
   const req=https.request({hostname:'127.0.0.1',port,path:url,method,agent:false,rejectUnauthorized:false,headers:{Origin:`https://127.0.0.1:${port}`,...(data?{'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}:{}),...(cookie?{Cookie:cookie}:{}),...headers},timeout:30000},response=>{let text='';response.on('data',part=>{text+=part;});response.on('end',()=>{if(response.headers['set-cookie'])cookie=response.headers['set-cookie'].map(value=>value.split(';')[0]).join('; ');let json;try{json=JSON.parse(text);}catch{reject(Error('Expected fixture JSON response'));return;}resolve({status:response.statusCode,json,etag:response.headers.etag});});});
   req.on('error',error=>reject(Error(`Local fixture ${method} ${url} failed (${error.code??'transport error'})`)));req.on('timeout',()=>req.destroy());req.end(data);
 });}
+async function checkAdminLanding() {
+  const response = await new Promise((resolve, reject) => {
+    const req = https.get('https://127.0.0.1:19443/', {
+      agent: false, rejectUnauthorized: false, signal: AbortSignal.timeout(5000),
+    }, resolve);
+    req.on('error', reject);
+  });
+  let html = '';
+  for await (const part of response) html += part;
+  assert.equal(response.statusCode, 200);
+  assert.match(response.headers['content-type'] ?? '', /^text\/html/);
+  assert.match(html, /wrctl setup/);
+  console.log('PASS: published Admin port serves setup guidance before registration');
+}
 async function closeTunnel(){
   if(!tunnel)return;const child=tunnel;tunnel=null;
   if(child.exitCode!==null||child.signalCode!==null||!child.pid)return;
@@ -33,6 +47,7 @@ async function closeTunnel(){
 }
 try{
   run('install','--totp','off');const first=state(),secrets=secretDigests();assert.equal(first.image,image);console.log('PASS: source-free digest-pinned install and six healthy services');
+  await checkAdminLanding();
   tunnel=spawn(bin,['setup','--directory',dir],{cwd:temp,stdio:['ignore','pipe','pipe']});
   await new Promise((resolve,reject)=>{let seen='';const timer=setTimeout(()=>reject(Error('Private setup tunnel did not become ready')),30000);tunnel.on('error',()=>{clearTimeout(timer);reject(Error('Setup spawn failed'));});tunnel.once('exit',()=>{clearTimeout(timer);reject(Error('Setup exited before readiness'));});tunnel.stdout.on('data',chunk=>{seen+=chunk;if(seen.includes('Open https://127.0.0.1:19444/setup')){const match=seen.match(/^([A-Za-z0-9_-]{43})$/m);if(!match){clearTimeout(timer);reject(Error('Private setup token missing'));return;}setupToken=match[1];seen='';clearTimeout(timer);resolve();}});tunnel.stderr.on('data',()=>{});});
   const token=setupToken,password=crypto.randomBytes(32).toString('base64url');

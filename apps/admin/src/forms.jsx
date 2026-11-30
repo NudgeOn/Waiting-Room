@@ -8,6 +8,7 @@ export function Field({label,name,type='text',...props}){return <label className
 export function Submit({busy,children}){return <button className="primary" disabled={busy}>{busy?'처리 중…':children}</button>;}
 export function Login({setup,info,perform,accept}) {
   return <><h2>{setup?'첫 관리자 만들기':'관리자 로그인'}</h2><p className="intro">{setup?(info.persistent?'이 Docker 설치의 첫 관리자를 만듭니다. 계정은 재시작 후에도 유지됩니다.':'격리된 로컬 실험입니다. 종료하면 계정이 삭제됩니다.'):'설치 시 만든 계정으로 로그인하세요.'}</p>
+    {!setup && info.persistent && <p className="hint">첫 설치라면 설치 디렉터리를 지정해 <code>wrctl setup</code>을 실행하고, 터미널에 표시된 주소에서 첫 관리자를 등록하세요.</p>}
     <form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const values=new FormData(form);perform(async()=>{const out=await api(setup?'/bootstrap':'/auth/login',{body:{username:values.get('username'),password:values.get('password')},installToken:setup?values.get('installToken'):undefined});form.reset();accept(out,values.get('username'));});}}>
       {setup?<Field label="설치 토큰" name="installToken" type="password" autoComplete="off" minLength={43} maxLength={43}/>:null}
       <Field label="사용자 이름" name="username" placeholder="예: admin" autoComplete="username" pattern={USER_PATTERN} maxLength={128}/>

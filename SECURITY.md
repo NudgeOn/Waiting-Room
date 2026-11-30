@@ -1,11 +1,7 @@
-# Security
+# Reporting a security issue
 
-There are no supported production releases yet. This repository contains M0 contracts
-and a local reference model. Do not place it in front of production traffic.
+Report suspected vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/NudgeOn/Waiting-Room/security/advisories/new). Sign in to GitHub, select **Report a vulnerability**, and include the affected Preview version or source commit, the component, and the observed impact. Maintainers can follow up in the private advisory.
 
-Do not publish exploit details, credentials or customer data in public issues.
-A private reporting contact and response policy must be configured before the first
-public release; that requirement remains a release blocker. Once a hosted repository
-supports private vulnerability reporting, use its Security tab.
+Please omit credentials, bootstrap tokens and customer data from reports. Use the private advisory for sensitive details.
 
-The project tracks security boundaries and planned verification in its internal threat model.
+The published Preview includes a locally installable runtime and CLI. There is currently no supported production release.

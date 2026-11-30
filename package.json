@@ -20,7 +20,7 @@
     "@playwright/test": "1.63.0",
     "@redocly/cli": "2.51.2",
     "ajv": "8.20.0",
-    "vite": "8.2.2",
+    "vite": "8.2.6",
     "yaml": "2.9.0"
   },
   "dependencies": {
