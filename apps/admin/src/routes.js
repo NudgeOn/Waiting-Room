@@ -1,4 +1,28 @@
 // SPDX-License-Identifier: Apache-2.0
+export const roomTabLabels = {
+  operations: '입장 운영',
+  settings: '대기열 설정',
+  schedule: '입장 예약',
+  verification: '연결 확인',
+};
+
+const consolePageLabels = {
+  dashboard: '대시보드',
+  login: '대시보드',
+  setup: '대시보드',
+  session: '대시보드',
+  rooms: '대기열 관리',
+  new: '새 대기열 만들기',
+  runtime: '실시간 운영',
+  security: '사용자 · 보안 설정',
+  'traffic-lab': '트래픽 테스트',
+  'not-found': '화면을 찾을 수 없습니다',
+};
+
+export function consolePageLabel(route) {
+  return route.page === 'room' ? roomTabLabels[route.tab] : consolePageLabels[route.page];
+}
+
 export function parseRoute(path) {
   const fixed={'/':{page:'dashboard'},'/rooms':{page:'rooms'},'/rooms/new':{page:'new'},'/dashboard/runtime':{page:'runtime'},'/settings':{page:'security'},'/traffic-lab':{page:'traffic-lab'},'/auth/session':{page:'session'},'/auth/login':{page:'login'},'/setup':{page:'setup'}};
   if(Object.hasOwn(fixed,path))return fixed[path];

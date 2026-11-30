@@ -67,7 +67,7 @@ try{
   await page.goto(origin);await page.getByLabel('사용자 이름').fill('docker_test_admin');await page.getByLabel('비밀번호',{exact:true}).fill(password);await page.getByRole('button',{name:'로그인',exact:true}).click();
   await expect(page.getByRole('heading',{name:'인증 코드 확인'})).toBeVisible();await page.getByLabel('인증 코드',{exact:true}).fill(otp(key));await page.getByRole('button',{name:'확인',exact:true}).click();await expect(page.getByRole('heading',{name:'관리자 세션'})).toBeVisible();
   const loginCounter=Math.floor(Date.now()/30000);
-  await page.getByRole('button',{name:'대기열 관리',exact:true}).click();await expect(page.getByRole('heading',{name:'대기열 관리'})).toBeFocused();await expect(page).toHaveTitle('NudgeOn Waiting Room · 관리자 콘솔');
+  await page.getByRole('button',{name:'대기열 관리',exact:true}).click();await expect(page.getByRole('heading',{name:'대기열 관리'})).toBeFocused();await expect(page).toHaveTitle('대기열 관리 · NudgeOn Waiting Room');
   await page.getByRole('button',{name:'새 대기열 만들기',exact:true}).click();
   for(const [label,value] of [['대기열 ID','docker_sale'],['표시 이름','Docker 재시작 검증'],['방문자 접속 주소','shop.example.test'],['실제 서비스 주소 (HTTPS)','https://origin.example.test'],['서비스 상태 확인 주소','https://origin.example.test/health']])await page.getByLabel(label,{exact:true}).fill(value);
   for(let step=0;step<4;step++)await page.getByRole('button',{name:'다음 단계',exact:true}).click();

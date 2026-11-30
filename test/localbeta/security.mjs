@@ -12,7 +12,7 @@ function otp(key){let bits='';for(const c of key)bits+='ABCDEFGHIJKLMNOPQRSTUVWX
 async function nextCounter(counter){while(Math.floor(Date.now()/30000)<=counter)await delay(250);}
 export async function securityChecks({page,browser,password,mark,screens}){
  const origin='https://127.0.0.1:19443',errors=[];page.on('pageerror',()=>errors.push('pageerror'));
- async function settings(){if(new URL(page.url()).pathname!=='/settings')await page.getByRole('navigation',{name:'콘솔 화면'}).getByRole('link',{name:'사용자 · 보안',exact:true}).click();await expect(page.getByRole('heading',{name:'사용자 · 보안 설정',exact:true})).toBeFocused();await expect(page.getByText('설치 전체:',{exact:false})).toBeVisible();}
+ async function settings(){if(new URL(page.url()).pathname!=='/settings')await page.getByRole('navigation',{name:'콘솔 화면'}).getByRole('link',{name:'사용자 · 보안 설정',exact:true}).click();await expect(page.getByRole('heading',{name:'사용자 · 보안 설정',exact:true})).toBeFocused();await expect(page.getByText('설치 전체:',{exact:false})).toBeVisible();}
  async function confirm(code){const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();await expect(dialog.getByLabel('현재 비밀번호')).toBeFocused();await dialog.getByLabel('현재 비밀번호').fill(password);if(code)await dialog.getByLabel('현재 인증 코드').fill(code);await dialog.getByRole('button',{name:'확인하고 실행',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:20000});}
  await settings();const firstReauth=Date.now();
  const initial=await page.evaluate(async()=>({users:await(await fetch('/api/admin/v1/users')).json(),policy:await(await fetch('/api/admin/v1/security/totp')).json()}));for(const user of initial.users.users)adminSchema('User',user);adminSchema('TOTPPolicy',initial.policy);

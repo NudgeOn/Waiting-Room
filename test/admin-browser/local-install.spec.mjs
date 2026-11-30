@@ -15,7 +15,7 @@ for(const existing of [false,true])test(`local installer ${existing?'existing pa
   try{
     await page.goto(origin+'/install#token='+token);
     await expect(page.getByRole('heading',{name:'Waiting Room 설치'})).toBeVisible();
-    await expect(page).toHaveTitle('NudgeOn Waiting Room · 관리자 콘솔');
+    await expect(page).toHaveTitle('Waiting Room 설치 · NudgeOn Waiting Room');
     await expect(page).toHaveURL(origin+'/install');
     const download=page.waitForEvent('download');let password;
     if(existing){await page.getByRole('button',{name:'현재 PG 비밀번호 다운로드',exact:true}).click();password=currentPassword;}

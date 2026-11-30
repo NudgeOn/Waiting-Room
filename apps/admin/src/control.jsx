@@ -5,7 +5,7 @@ import './control.css';
 import RuntimeDashboard from './runtime.jsx';
 import Security from './security.jsx';
 import {auditDisplay} from './audit.js';
-import {navigate} from './routes.js';
+import {consolePageLabel,navigate} from './routes.js';
 import RoomWizard,{WaitingPreview} from './room-wizard.jsx';
 import {roomWizardValues} from './room-wizard.js';
 import TemplatePicker from './waiting-templates.jsx';
@@ -79,7 +79,7 @@ export default function Control({session,csrf,onBack,onEnrollment,onSessionChang
   if(route.page==='new')return <div className="control-workspace rw-workspace"><div className="rw-page-title"><div><span className="rw-draft-badge">설정 준비</span><h2 ref={heading} tabIndex={-1}>새 대기열 만들기</h2><p>서비스 연결부터 대기 화면까지, 다섯 단계로 준비하세요.</p></div><button type="button" className="text-button" disabled={busy} onClick={()=>navigate('/rooms')}>대기열 목록</button></div>
     {!snapshot?<>{error?<p role="alert" className="error">{error}</p>:<p role="status">저장된 설정을 불러오는 중…</p>}{error?<button type="button" className="secondary" onClick={load} disabled={busy}>다시 불러오기</button>:null}</>:!canWrite?<section className="control-card"><h3>대기열 생성 권한이 필요합니다</h3><p>현재 계정은 설정을 조회할 수 있습니다. 관리자 계정에서 새 대기열을 만들 수 있습니다.</p><button type="button" className="secondary" onClick={()=>navigate('/rooms')}>대기열 목록으로</button></section>:<>{notice?<p className="control-success" role="status">{notice}</p>:null}<RoomWizard key={selected.room.publicId} room={selected.room} rooms={snapshot.data.rooms} profile={snapshot.data.profile} busy={busy} onSave={save} onCancel={()=>navigate('/rooms')} onReload={load} saveError={error}/></>}
   </div>;
-  return <div className="control-workspace"><div className="control-toolbar"><div><h2 tabIndex={-1} ref={heading}>대기열 관리</h2><p>주소와 입장 인원을 정하고 저장해 주세요. 저장 후 서비스에 적용하면 운영을 시작할 수 있어요.</p></div><button className="text-button" onClick={onBack} disabled={busy}>대시보드로</button></div>
+  return <div className="control-workspace"><div className="control-toolbar"><div><h2 tabIndex={-1} ref={heading}>{consolePageLabel(route)}</h2><p>주소와 입장 인원을 정하고 저장해 주세요. 저장 후 서비스에 적용하면 운영을 시작할 수 있어요.</p></div><button className="text-button" onClick={onBack} disabled={busy}>대시보드로</button></div>
     <OperatorGuide current={1} roomId={route.roomId}/><p className="control-warning" role="note">{persistent?'로컬 테스트 · 계정과 설정은 재시작해도 유지됩니다. 저장 후 ‘서비스에 적용’ 단계에서 적용 상태를 확인해 주세요.':'로컬 개발 환경 · Beta 미완료 · 서버를 종료하면 이 실험의 계정과 초안이 삭제됩니다.'}</p>
     {persistent?<button className="primary" disabled={busy||!snapshot} onClick={()=>navigate('/dashboard/runtime')}>실시간 운영</button>:null}
     {persistent&&session.capabilities.some(c=>c.action==='security.read')?<button className="secondary" disabled={busy||!csrf} onClick={()=>navigate('/settings')}>사용자 · 보안 설정</button>:null}
