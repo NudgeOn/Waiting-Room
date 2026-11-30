@@ -64,7 +64,7 @@ export async function operationsChecks({request,password,cookie,csrf,screens}){
    context.setDefaultTimeout(30000);context.setDefaultNavigationTimeout(30000);
    const page=await context.newPage(),errors=[];page.on('pageerror',()=>errors.push('pageerror'));page.on('console',message=>{if(['warning','error'].includes(message.type())&&!((engineName==='webkit'&&message.text()==="Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.")))errors.push(message.type()+': '+message.text());});
    const routes = {
-    '/': '대시보드', '/rooms': '대기열 관리', '/dashboard/runtime': '실시간 운영',
+    '/': '대시보드', '/rooms': '대기열 관리', '/dashboard/runtime': '서비스에 적용',
     '/rooms/setup_room/settings': '대기열 설정', '/rooms/setup_room/operations': '입장 운영',
     '/rooms/setup_room/schedule': '입장 예약', '/rooms/setup_room/verification': '연결 확인',
     '/traffic-lab': '트래픽 테스트', '/settings': '사용자 · 보안 설정', '/rooms/new': '새 대기열 만들기',
@@ -106,6 +106,7 @@ export async function operationsChecks({request,password,cookie,csrf,screens}){
       const response=await route.fetch({headers});sent.push({key:headers['idempotency-key'],status:response.status(),replay:response.headers()['idempotency-replayed']});
       if(!lost){lost=true;assert.equal(response.status(),201);await route.abort('failed');}else await route.fulfill({response});
      });
+     await page.getByRole('button',{name:'회원 추가',exact:true}).click();
      await page.getByLabel('새 사용자 ID',{exact:true}).fill('ui_response_loss');await page.getByLabel('새 사용자 비밀번호',{exact:true}).fill(crypto.randomBytes(32).toString('base64url'));
      await page.getByRole('button',{name:'계정 만들기',exact:true}).click();await page.getByRole('dialog').getByLabel('현재 비밀번호').fill(password);await page.getByRole('button',{name:'확인하고 실행',exact:true}).click();
      const retry=page.getByRole('button',{name:'같은 명령 다시 확인',exact:true});await expect(retry).toBeFocused({timeout:30000});await page.keyboard.press('Enter');await expect(page.getByRole('dialog')).not.toBeVisible({timeout:30000});

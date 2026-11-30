@@ -11,10 +11,20 @@ import {newRoom} from '../../apps/admin/src/control-api.js';
 
 const image=process.env.WR_RELEASE_IMAGE;
 assert.match(image??'',/^ghcr\.io\/nudgeon\/waiting-room@sha256:[a-f0-9]{64}$/);
-assert.equal(process.platform,'linux','Release fixture requires a dedicated Linux runner');
-const root=process.cwd(),temp=fs.mkdtempSync(path.join(os.tmpdir(),'wr-release-smoke-')),dir=path.join(temp,'installation'),bin=path.join(temp,'wrctl');
-const result=spawnSync('go',['build','-trimpath','-ldflags',`-X waiting-room/internal/installer.DefaultImage=${image}`,'-o',bin,'./cmd/wrctl'],{encoding:'utf8'});
-assert.equal(result.status,0,'CLI build');
+const version=process.env.VERSION;
+assert.match(version??'',/^v\d+\.\d+\.\d+-preview\.[1-9]\d*$/);
+assert.ok(['linux','darwin'].includes(process.platform));
+const arch={x64:'amd64',arm64:'arm64'}[process.arch];
+assert.ok(arch,'supported release architecture');
+const release=path.resolve(process.env.WR_RELEASE_DIR??'build/release');
+const archive=`wrctl_${version}_${process.platform}_${arch}.tar.gz`;
+const expected=fs.readFileSync(path.join(release,'SHA256SUMS'),'utf8').split('\n').find(line=>line.endsWith('  '+archive));
+const digest=crypto.createHash('sha256').update(fs.readFileSync(path.join(release,archive))).digest('hex');
+assert.equal(expected,digest+'  '+archive,'archive checksum');
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'wr-release-smoke-')),dir=path.join(temp,'installation'),bin=path.join(temp,'wrctl');
+assert.equal(spawnSync('tar',['-xzf',path.join(release,archive),'-C',temp,'wrctl','runtime-image.txt']).status,0,'extract release CLI');
+assert.equal(spawnSync(bin,['--version'],{encoding:'utf8'}).stdout.trim(),'wrctl '+version);
+assert.equal(fs.readFileSync(path.join(temp,'runtime-image.txt'),'utf8').trim(),image);
 function run(command,...args){const result=spawnSync(bin,[command,...args,'--directory',dir],{cwd:temp,encoding:'utf8',timeout:360000,maxBuffer:1024*1024});assert.equal(result.status,0,`wrctl ${command} succeeds; diagnostic output suppressed to protect fixture credentials`);return result.stdout;}
 function state(){const result=JSON.parse(run('status','--json'));assert.equal(result.phase,'ready');for(const service of ['postgres','valkey','control','gateway','coordinator','demo-origin']){const item=result.services.find(item=>item.service===service);assert.ok(item,service+' exists');assert.equal(item.state,'running');assert.equal(item.health,'healthy');}return result;}
 function secretDigests(){return fs.readdirSync(path.join(dir,'secrets')).sort().map(name=>crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,'secrets',name))).digest('hex'));}

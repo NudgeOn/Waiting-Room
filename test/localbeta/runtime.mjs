@@ -17,7 +17,7 @@ export async function runtimeChecks({page,browser,mark,screens,docker}){
  await page.getByLabel('제외 경로 (한 줄에 하나)',{exact:true}).fill('/shop/assets');
  await page.getByLabel('설정 적용 후 대기열 보호 사용 (처음에는 입장 일시정지)',{exact:true}).check();
  await page.getByRole('button',{name:'설정 저장',exact:true}).click();await expect(page.getByRole('status')).toContainText('설정을 저장했습니다.');
- await page.getByRole('button',{name:'실시간 운영',exact:true}).click();await expect(page.getByRole('heading',{name:'실시간 운영',exact:true})).toBeFocused();
+ await page.getByRole('button',{name:'서비스에 적용',exact:true}).click();await expect(page.getByRole('heading',{name:'서비스에 적용',exact:true})).toBeFocused();
  await page.getByRole('button',{name:'준비한 설정 적용',exact:true}).click();
  await expect.poll(async()=>page.evaluate(async()=>{const r=await fetch('/api/admin/v1/config/delivery');const d=await r.json();return {state:d.state,count:d.config?.rooms.length};}),{timeout:25000}).toEqual({state:'applied',count:1});
  await expect(page.getByRole('button',{name:/Docker 재시작 검증/})).toBeVisible();await page.getByRole('button',{name:/Docker 재시작 검증/}).click();

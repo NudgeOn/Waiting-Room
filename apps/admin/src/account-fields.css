@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.account-fields,.account-field{display:grid;min-width:0}
+.account-fields{gap:18px}
+.account-field{gap:6px}
+.account-field label{font-size:15px;font-weight:600;color:#182e28}
+.account-field input,.account-field select{width:100%;min-width:0;height:46px;min-height:46px;padding:8px 12px;border:1px solid #8a9993;border-radius:7px;background:white;color:#172a24;font:inherit;font-size:16px}
+.account-field small,.account-next{font-size:14px;line-height:1.55;color:#53625c}
+.account-field .account-error{color:#9b2828}
+.account-field input[aria-invalid=true]{border-color:#9b2828}
+.account-field .account-met{color:#105641}
+.account-secret{position:relative}
+.account-secret input{padding-right:68px}
+.account-secret button{position:absolute;right:3px;top:3px;bottom:3px;min-width:56px;border:0;background:transparent;color:#105641;border-radius:5px;font-size:14px;font-weight:600}
+.account-entry{width:min(100%,440px);margin-inline:auto}
+.form-surface:has(>form.account-entry){width:min(100%,440px);justify-self:center}
+.account-entry fieldset{min-width:0;border:0;padding:0;margin:0}
+.account-entry .primary{width:100%;min-height:48px;height:auto;font-size:17px;margin-top:16px}
+.account-entry .account-next{margin:16px 0 0}
+.setup-wizard .account-entry h3{margin:0 0 8px}
+.account-field small,.account-entry p,.account-team p{word-break:keep-all;overflow-wrap:anywhere}
+.account-entry .account-intro{font-size:16px;line-height:1.6;margin:0 0 22px;color:#53625c}
+.setup-wizard .account-entry{border:1px solid #cbd7d1;border-radius:14px;padding:clamp(18px,4vw,32px);margin-top:24px}
+.setup-wizard .account-entry input{height:46px;font-size:16px}
+.account-team{max-width:440px}
+.account-team .account-field select{margin-top:0}
+.account-team .account-role{margin-top:18px}
+.account-team .control-actions{margin-top:16px}
+.control-card .account-team .primary{width:auto}
+.member-toolbar,.member-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.control-card .member-toolbar .primary{width:auto;min-width:0;padding-inline:18px;flex-shrink:0}
+.member-toolbar h3,.user-list .member-row h4,.member-row p{margin:0}
+.member-count,.member-row p{font-size:14px;color:#53625c}
+.member-count{margin-inline-start:8px;font-weight:500}
+.member-row p{margin-top:4px}
+.member-row .secondary{flex-shrink:0}
+.user-list form{margin-top:18px}
+.account-report{display:block;margin:16px auto}

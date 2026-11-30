@@ -135,7 +135,7 @@ test('automatic claim requires a valid admission state and submits once across r
   await page.goto(hold+'/shop/automatic-guard');
   await expect(page.locator('body')).toHaveAttribute('data-state','queued');
   const ticket=(await context.cookies()).find(c=>c.name.startsWith('wr_dev_q_')).value;
-  for(const [code,state,visible] of [[202,'queued','queued'],[429,'ready','queued'],[503,'ready','unavailable'],[410,'ready','expired'],[401,'admitted','expired'],[200,'unknown','unavailable']]){
+  for(const [code,state,visible] of [[202,'queued','queued'],[429,'ready','queued'],[503,'ready','unavailable'],[410,'ready','unavailable'],[401,'admitted','unavailable'],[200,'unknown','unavailable']]){
     responseStatus=code;responseState=state;
     const received=page.waitForResponse(r=>new URL(r.url()).pathname===statusPath);
     await page.reload();await received;
@@ -181,6 +181,20 @@ test('connection failure keeps ticket and retry recovers; expired shows explicit
   await expect(page.getByRole('link',{name:'다시 대기하기'})).toHaveAttribute('href','/shop');
   await expect(page.getByText('새로고침해도 순서는 유지돼요.')).toBeHidden();
   await page.screenshot({path:path.join(pictures,'expired.png')});
+  const prepare='**/browser-prepare';
+  await page.route(prepare,route=>route.fulfill({status:503}));
+  await page.getByRole('link',{name:'다시 대기하기'}).click();
+  await expect(page.getByRole('heading')).toHaveText('다시 대기하지 못했어요');
+  await expect(page.getByText('대기표가 만료됐어요')).toHaveCount(0);
+  await page.unroute(prepare);await page.unroute('**'+statusPath);
+  await page.getByRole('link',{name:'다시 대기하기'}).click();
+  await expect(page.getByRole('heading')).toHaveText('순서를 기다리고 있어요');
+  await page.route('**'+statusPath,route=>route.fulfill({status:401,json:{code:'UNAUTHENTICATED'}}));
+  await expect(page.getByRole('heading')).toHaveText('대기표를 확인할 수 없어요',{timeout:10000});
+  await page.unroute('**'+statusPath);
+  await page.getByRole('link',{name:'대기 연결 복구'}).click();
+  await expect(page.getByRole('heading')).toHaveText('순서를 기다리고 있어요');
+  expect((await context.cookies()).find(c=>c.name.startsWith('wr_dev_q_')).value===before).toBe(true);
 });
 
 test('approximate position and wait range update, localize, and clear after failure',async({page})=>{

@@ -10,7 +10,9 @@
     if (running) return;
     running = true;
     if (retry) retry.hidden = true;
-    message('연결 확인 중');
+    if (notice) notice.hidden = true;
+    if(rejoin)dispatchEvent(new CustomEvent('wr-rejoin',{detail:'pending'}));
+    else message('연결 확인 중');
     try {
       // A cross-tab lock covers the cookie handshake AND the first queue reply.
       // No queue/admission credential is exposed to JS or local storage.
@@ -28,7 +30,8 @@
         location.replace(response.url);
       });
     } catch (error) {
-      message(error.message === 'cookies' ? '쿠키를 허용한 뒤 다시 연결해 주세요.' : error.message === 'unsupported' ? '최신 Chrome, Firefox 또는 Safari에서 다시 연결해 주세요.' : '연결을 완료하지 못했어요. 같은 순서를 유지하며 다시 연결할 수 있어요.');
+      if(rejoin)dispatchEvent(new CustomEvent('wr-rejoin',{detail:'failed'}));
+      if(!rejoin || ['cookies','unsupported'].includes(error.message))message(error.message === 'cookies' ? '쿠키를 허용한 뒤 다시 연결해 주세요.' : error.message === 'unsupported' ? '최신 Chrome, Firefox 또는 Safari에서 다시 연결해 주세요.' : '연결을 완료하지 못했어요. 같은 순서를 유지하며 다시 연결할 수 있어요.');
       if (retry) { retry.hidden = false; retry.focus(); }
     } finally { running = false; }
   }

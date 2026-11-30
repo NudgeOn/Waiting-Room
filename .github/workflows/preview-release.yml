@@ -110,6 +110,7 @@ jobs:
         run: node scripts/package-release.mjs
       - name: Verify source-free install, restart, and upgrade
         env:
+          VERSION: ${{ inputs.version }}
           WR_RELEASE_IMAGE: ghcr.io/nudgeon/waiting-room@${{ steps.image.outputs.digest }}
         run: node test/release/install-smoke.mjs
       - name: Publish downloadable Preview release
