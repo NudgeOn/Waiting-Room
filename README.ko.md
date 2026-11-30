@@ -15,7 +15,7 @@
 
 기존 사이트나 API 앞에 설치합니다. 한정 판매, 티켓 오픈, 회원 신청처럼 접속이 몰리는 순간에 방문자를 선착순 대기열로 받아 두고, 운영자가 정한 속도로 입장시킵니다. 원본 서비스는 감당할 수 있는 만큼만 요청을 받고, 운영자는 터미널이 아닌 관리자 화면에서 대기열을 제어합니다. Apache-2.0이며 외부 telemetry가 없습니다.
 
-> **현재 배포 표시는 Preview입니다.** 고정 이미지의 M1/M2 로컬 기술 수용은 통과했으며, Beta 최종 B6는 실제 운영자의 사용성 수용을 기다리고 있습니다. 현재 작업 소스에는 페이지 주소 입력, 기본 서브도메인 제안, 입장권 TTL 60초와 대기 순번·예상시간 안내를 추가했습니다. 배포된 Preview와 작업 소스의 검증 범위는 Beta 계획을 따릅니다. Production 설치와 10K/100K 지속 부하·HA 검증은 별도 단계입니다.
+> **현재 배포 표시는 Preview입니다.** 고정 이미지의 M1/M2 로컬 기술 수용은 통과했으며, Beta 최종 B6는 실제 운영자의 사용성 수용을 기다리고 있습니다. 현재 작업 소스에는 페이지 주소 입력, 기본 서브도메인 제안, 입장권 TTL 60초와 대기 순번·예상시간 안내를 추가했습니다. 아래 소스 빌드 절차로 이 변경 사항을 확인할 수 있습니다. Production 설치와 10K/100K 지속 부하·HA 검증은 별도 단계입니다.
 
 ## 지금 할 수 있는 것
 
@@ -49,6 +49,8 @@
 ./wrctl setup           # 일회용 관리자 등록 토큰 + 설정 터널
 ```
 
+`v0.1.0-preview.1` 바이너리는 공개 Git 이력을 정리하기 전에 빌드됐습니다. 현재 태그만으로 다운로드 파일의 빌드 소스를 확인할 수 없습니다. 이번 수정 사항은 아래 소스 빌드로 확인하세요.
+
 새 위자드가 포함된 runtime에서는 설치 설정·서버 보정·계획 적용을 먼저 완료합니다. 첫 관리자와 인증 앱 등록을 마친 뒤 `https://127.0.0.1:19443`에서 콘솔을 엽니다. Gateway는 `https://127.0.0.1:20443`입니다. 자체서명 TLS를 사용하며, 이번 Preview는 loopback에만 열리는 로컬 데모 구성입니다.
 
 ```sh
@@ -59,11 +61,21 @@
 ./wrctl upgrade
 ```
 
-업그레이드는 서비스 중단을 수반하며 기존 볼륨·키·계정·Room 설정을 보존합니다. migration 실패 시 동일 업그레이드를 재시도합니다. 공개 Preview의 자동 rollback은 제공하지 않습니다. 현재 소스 후보는 검증된 콜드 백업과 v3/v4 → v5 명시적 이행을 추가했습니다. 버전 조건과 빈 새 설치 복원은 복구·업그레이드를 따릅니다. macOS CLI는 서명·공증되지 않았습니다. CLI 시작 안내, 소스 빌드 및 로컬 Docker 안내를 참고하세요.
+업그레이드는 서비스 중단을 수반하며 기존 볼륨·키·계정·Room 설정을 보존합니다. migration 실패 시 동일 업그레이드를 재시도합니다. 공개 Preview의 자동 rollback은 제공하지 않습니다. 현재 소스 후보는 검증된 콜드 백업과 v3/v4 → v5 명시적 이행을 추가했습니다. 다운로드한 버전에서 쓸 수 있는 명령은 `wrctl --help`로 확인하세요. macOS CLI는 서명·공증되지 않았습니다.
 
 Dashboard에서는 **WAITING / READY / ADMITTED, 최근 60초 입장 배정, 원본 상태, Gateway HTTP 5xx 오류, HOLD/AUTO**를 확인하고 제어합니다. 오래되거나 누락된 관측을 정상 또는 0으로 표시하지 않습니다.
 
 설치 계획은 규모 → 환경 → 유량 → 보안 → 검토 → 선택적 비용 비교의 6단계, Room 생성은 연결 → 경로 → 유량 → 대기 화면 → 검토의 5단계로 안내합니다.
+
+## 소스에서 실행하기
+
+Go 1.26.11 이상, Node.js 22.12 이상, Docker와 Compose를 준비한 뒤 저장소 루트에서 실행하세요.
+
+```sh
+npm ci --ignore-scripts
+node scripts/local-beta.mjs build
+node scripts/local-beta.mjs wizard
+```
 
 ## 저장소 구조
 
@@ -77,7 +89,7 @@ cmd/
   wrctl/           설치 계획, 비용 추정, 시계 진단
 internal/
   queue/model      단일 스레드 reference model과 랜덤 불변조건 테스트
-  queue/valkeystore Valkey Functions 저장소(runtime_v3.lua)
+  queue/valkeystore Valkey Functions 저장소(runtime_v6.lua)
   admission/       Ed25519 입장 토큰
   waiting/         template registry와 calm 대기 화면
   adminauth/       Argon2id, TOTP, 복구, 세션, CSRF, RBAC, PostgreSQL store
@@ -88,7 +100,6 @@ internal/
 apps/admin/        React 관리자 UI
 api/openapi/       공개·관리자 API 계약
 deploy/            Docker Compose 파일과 Control Dockerfile
-docs/              PRD, ADR, threat model, 운영 가이드, evidence 번들
 test/              contract, 브라우저, schema 테스트
 ```
 
@@ -120,4 +131,4 @@ NudgeOn Waiting Room은 [NudgeOn](https://github.com/NudgeOn/nudgeon-platform) �
 
 ## 라이선스
 
-[Apache-2.0](LICENSE). 서드파티 고지는 [NOTICE](NOTICE)에 있습니다.
+[Apache-2.0](LICENSE). [프로젝트 고지](NOTICE)와 [관리자 UI 서드파티 고지](apps/admin/public/assets/third-party.txt)를 확인하세요.

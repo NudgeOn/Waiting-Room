@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -93,7 +94,26 @@ func fixture(t *testing.T) (engine, *fakeDocker, *bytes.Buffer, string) {
 	t.Helper()
 	f := &fakeDocker{}
 	out := &bytes.Buffer{}
-	return engine{run: f.run, out: out, environ: []string{"PATH=/usr/bin", "COMPOSE_FILE=DO-NOT-ECHO", "COMPOSE_PROJECT_NAME=unrelated", "WR_RUNTIME_IMAGE=bad"}}, f, out, filepath.Join(t.TempDir(), "install")
+	return engine{listen: func(network, _ string) (net.Listener, error) { return net.Listen(network, "127.0.0.1:0") }, run: f.run, out: out, environ: []string{"PATH=/usr/bin", "COMPOSE_FILE=DO-NOT-ECHO", "COMPOSE_PROJECT_NAME=unrelated", "WR_RUNTIME_IMAGE=bad"}}, f, out, filepath.Join(t.TempDir(), "install")
+}
+
+func TestFreshInstallRejectsOccupiedHostPortBeforeDocker(t *testing.T) {
+	for _, occupied := range []string{"127.0.0.1:19443", "127.0.0.1:20443"} {
+		e, docker, _, dir := fixture(t)
+		e.listen = func(network, address string) (net.Listener, error) {
+			if address == occupied {
+				return nil, errors.New("address in use")
+			}
+			return net.Listen(network, "127.0.0.1:0")
+		}
+		err := e.execute(context.Background(), options{command: "install", directory: dir, image: firstImage, totp: "on"})
+		if err == nil || !strings.Contains(err.Error(), occupied) || len(docker.calls) != 0 {
+			t.Fatalf("expected host port diagnostic before any Docker call, got %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "installation.json")); !errors.Is(err, os.ErrNotExist) {
+			t.Fatal("port conflict created an installation")
+		}
+	}
 }
 
 func installFixture(t *testing.T) (engine, *fakeDocker, *bytes.Buffer, string, installation) {
@@ -447,6 +467,11 @@ func TestExecDockerSubprocessErrorsAreBoundedAndNotReflected(t *testing.T) {
 	if err := os.WriteFile(file, []byte("#!/bin/sh\nprintf 'DO-NOT-ECHO' >&2\nexit 7\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
+	runner := engine{run: execDocker, out: &bytes.Buffer{}, environ: []string{"PATH=" + dir}}
+	stepErr := runner.step(context.Background(), dir, installation{}, "", "Starting services", "up")
+	if stepErr == nil || !strings.Contains(stepErr.Error(), "status 7") || strings.Contains(stepErr.Error(), "DO-NOT-ECHO") {
+		t.Fatalf("missing or unsafe step diagnostic: %v", stepErr)
+	}
 	b, err := execDocker(context.Background(), dir, []string{"PATH=" + dir}, "info")
 	if err == nil || len(b) != 0 || strings.Contains(err.Error(), "DO-NOT-ECHO") {
 		t.Fatal("subprocess details leaked", err)
@@ -457,7 +482,7 @@ func TestExecDockerSubprocessErrorsAreBoundedAndNotReflected(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	if _, err = execDocker(ctx, dir, []string{"PATH=" + dir}, "info"); err == nil || time.Since(start) > 2*time.Second {
+	if _, err = execDocker(ctx, dir, []string{"PATH=" + dir}, "info"); !errors.Is(err, context.DeadlineExceeded) || time.Since(start) > 2*time.Second {
 		t.Fatal("subprocess cancellation unbounded", err)
 	}
 }

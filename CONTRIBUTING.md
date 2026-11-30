@@ -2,7 +2,7 @@
 
 If you have the private project documents, read the main PRD and relevant sub-PRD before changing implementation. Run `make check-docs` to verify local planning and test evidence. Summarize the validation results in the review.
 
-Run `npm ci --ignore-scripts` and `make check` before submitting.
+Run `npm ci --ignore-scripts` and `make check` before submitting. The public checkout runs code and contract checks and skips private PRD validation. Docker Preview tests write local evidence to `build/evidence/`. The private PRD checks use `docs/evidence/`.
 Add tests for changed behavior, especially queue invariants and failure boundaries.
 Never store credentials, real tokens, production traces or personal information in tests.
 

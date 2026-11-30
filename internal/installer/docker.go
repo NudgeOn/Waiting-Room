@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -39,10 +40,30 @@ func execDocker(ctx context.Context, dir string, env []string, args ...string) (
 	cmd.WaitDelay = time.Second
 	out := &boundedOutput{limit: 1024 * 1024}
 	cmd.Stdout, cmd.Stderr = out, io.Discard
-	if cmd.Run() != nil {
-		return nil, errors.New("Docker command failed")
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, err
 	}
 	return out.Bytes(), nil
+}
+
+// Docker arguments and captured output may contain credentials. Only report known causes.
+func safeDockerError(err error) error {
+	var exit *exec.ExitError
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return context.DeadlineExceeded
+	case errors.Is(err, context.Canceled):
+		return context.Canceled
+	case errors.Is(err, exec.ErrNotFound):
+		return errors.New("Docker CLI not found")
+	case errors.As(err, &exit):
+		return fmt.Errorf("Docker exited with status %d", exit.ExitCode())
+	default:
+		return errors.New("Docker command failed")
+	}
 }
 
 func dockerEnvironment(base []string, image string) []string {
@@ -58,13 +79,18 @@ func dockerEnvironment(base []string, image string) []string {
 }
 
 type engine struct {
+	listen  func(network, address string) (net.Listener, error)
 	run     dockerRunner
 	out     io.Writer
 	environ []string
 }
 
 func (e engine) docker(ctx context.Context, dir, image string, args ...string) ([]byte, error) {
-	return e.run(ctx, dir, dockerEnvironment(e.environ, image), args...)
+	out, err := e.run(ctx, dir, dockerEnvironment(e.environ, image), args...)
+	if err != nil {
+		return nil, safeDockerError(err)
+	}
+	return out, nil
 }
 
 func (e engine) compose(ctx context.Context, dir string, s installation, image string, args ...string) ([]byte, error) {
@@ -82,7 +108,7 @@ func (e engine) step(ctx context.Context, dir string, s installation, image, lab
 		return errors.New("cannot write runtime progress")
 	}
 	if _, err := e.compose(ctx, dir, s, image, args...); err != nil {
-		return fmt.Errorf("%s failed; existing data and secrets were retained", label)
+		return fmt.Errorf("%s failed: %w; existing data and secrets were retained", label, err)
 	}
 	return nil
 }

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -89,6 +90,21 @@ func (e engine) execute(ctx context.Context, o options) error {
 				return errors.New("refusing to install into a nonempty unmanaged directory")
 			}
 		}
+		// Docker Desktop and Colima publish through a VM. A healthy container
+		// does not establish that the host's loopback port is available.
+		listen := e.listen
+		if listen == nil {
+			listen = net.Listen
+		}
+		for _, address := range []string{"127.0.0.1:19443", "127.0.0.1:20443"} {
+			l, err := listen("tcp4", address)
+			if err != nil {
+				return fmt.Errorf("cannot bind host port %s; check for another Waiting Room installation, Docker profile or local listener", address)
+			}
+			if err := l.Close(); err != nil {
+				return fmt.Errorf("cannot release host port %s after checking it", address)
+			}
+		}
 	}
 	arch, err := e.checkDocker(ctx)
 	if err != nil {
@@ -136,7 +152,7 @@ func (e engine) execute(ctx context.Context, o options) error {
 		if err = saveInstallation(o.directory, s, false); err != nil {
 			return err
 		}
-		_, err = fmt.Fprintln(e.out, "Local preview is running. Admin: https://127.0.0.1:19443\nNext: wrctl setup"+directoryHint(o.directory)+"\nNo administrator or bootstrap token was created automatically. This local preview is not production or 10K/100K qualification.")
+		_, err = fmt.Fprintln(e.out, "Local preview is running.\nRegister the first administrator: wrctl setup"+directoryHint(o.directory)+"\nAfter registration, open https://127.0.0.1:19443. No administrator or bootstrap token was created automatically. This local preview is not production or 10K/100K qualification.")
 		return err
 	}
 	if o.command == "status" {

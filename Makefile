@@ -1,7 +1,7 @@
 export GOCACHE ?= $(CURDIR)/.cache/go-build
 export GOMODCACHE ?= $(CURDIR)/.cache/go-mod
 
-.PHONY: check check-security test-unit check-docs lint-api test-contract fmt-check vet test-final
+.PHONY: check check-go-security check-npm-security check-security test-unit check-docs lint-api test-contract fmt-check vet test-final
 
 check: fmt-check vet test-unit lint-api test-contract test-admin-ui test-install-plan-schema
 	node scripts/check-docs.mjs --if-present
@@ -9,7 +9,12 @@ check: fmt-check vet test-unit lint-api test-contract test-admin-ui test-install
 # Uses the current public advisory databases; intentionally separate from the
 # offline source checks. Scan only shipped source, not local build experiments.
 check-security:
+	$(MAKE) -k check-go-security check-npm-security
+
+check-go-security:
 	go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./cmd/... ./internal/...
+
+check-npm-security:
 	npm audit --audit-level=low
 
 test-install-plan-schema:
