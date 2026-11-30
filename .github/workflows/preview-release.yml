@@ -55,6 +55,8 @@ jobs:
         env:
           PLAYWRIGHT_BROWSERS_PATH: .cache/ms-playwright
   publish:
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -122,3 +124,28 @@ jobs:
           printf '%s\n' '# NudgeOn Waiting Room Preview' '' 'See the [README](https://github.com/NudgeOn/Waiting-Room#readme) for local installation and upgrade instructions.' > build/release/NOTES.md
           printf '\nRuntime image: `ghcr.io/nudgeon/waiting-room@%s`\n\nSource commit: `%s`\n' "$IMAGE_DIGEST" "$GITHUB_SHA" >> build/release/NOTES.md
           gh release create "$VERSION" build/release/*.tar.gz build/release/SHA256SUMS build/release/runtime-image.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION · NudgeOn Waiting Room" --notes-file build/release/NOTES.md --prerelease --latest=false
+
+  verify-download:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.12.0'
+      - name: Download public assets and install on a fresh Docker host
+        env:
+          VERSION: ${{ inputs.version }}
+          WR_RELEASE_IMAGE: ghcr.io/nudgeon/waiting-room@${{ needs.publish.outputs.digest }}
+          WR_RELEASE_DIR: ${{ runner.temp }}/public-release
+        run: |
+          mkdir -p "$WR_RELEASE_DIR"
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$VERSION"
+          for asset in SHA256SUMS runtime-image.txt "wrctl_${VERSION}_linux_amd64.tar.gz"; do
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors "$base/$asset" -o "$WR_RELEASE_DIR/$asset"
+          done
+          test "$(cat "$WR_RELEASE_DIR/runtime-image.txt")" = "$WR_RELEASE_IMAGE"
+          node test/release/install-smoke.mjs
